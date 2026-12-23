@@ -32,7 +32,6 @@
     "viewCode": "View the code",
     "commands": "Commands to run it",
     "olderList": {
-      "escola-da-terra": "Design and development of the school's website.",
       "borarachar": "A site for sharing streaming subscriptions with other people.",
       "lol-login": "A clone of the game's login screen. My first project with TypeScript.",
       "opencred": "A farm management screen with dynamic charts."

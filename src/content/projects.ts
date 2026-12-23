@@ -31,13 +31,6 @@ export function nextFeatured(slug: FeaturedSlug) {
 
 export const OLDER = [
   {
-    id: 'escola-da-terra',
-    name: 'Escola da Terra',
-    technologies: 'Astro, Tailwind CSS',
-    url: 'https://escoladaterramendes.com.br/',
-    code: undefined
-  },
-  {
     id: 'borarachar',
     name: 'Borarachar',
     technologies: 'React, Styled Components',

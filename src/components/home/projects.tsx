@@ -88,11 +88,9 @@ export function Projects() {
                 <a href={url} aria-label={t('projects.openOf', { name })} className="text-link">
                   {t('projects.open')}
                 </a>
-                {code && (
-                  <a href={code} aria-label={t('projects.codeOf', { name })} className="text-link">
-                    {t('projects.code')}
-                  </a>
-                )}
+                <a href={code} aria-label={t('projects.codeOf', { name })} className="text-link">
+                  {t('projects.code')}
+                </a>
               </span>
             </li>
           ))}

@@ -32,7 +32,6 @@
     "viewCode": "Ver o código",
     "commands": "Comandos para rodar",
     "olderList": {
-      "escola-da-terra": "Design e desenvolvimento do site de apresentação da escola.",
       "borarachar": "Site para dividir assinaturas de streaming com outras pessoas.",
       "lol-login": "Clone da tela de login do jogo. Meu primeiro projeto com TypeScript.",
       "opencred": "Tela de gestão de fazendas com gráficos dinâmicos."
