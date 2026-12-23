@@ -1,57 +1,43 @@
 {
-  "name": "portfolio-next",
-  "version": "1.0",
+  "name": "portfolio",
+  "version": "2.0.0",
   "private": true,
   "author": {
     "name": "Paulo Marioto"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "dev": "export NODE_OPTIONS=--openssl-legacy-provider && next dev",
-    "build": "export NODE_OPTIONS=--openssl-legacy-provider && next build",
-    "start": "export NODE_OPTIONS=--openssl-legacy-provider && next start"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:e2e": "playwright test",
+    "ascii": "node scripts/ascii.mjs"
   },
   "dependencies": {
-    "@emailjs/browser": "^3.6.2",
-    "@hookform/resolvers": "^2.9.3",
-    "aos": "^2.3.4",
-    "dotenv": "^16.0.1",
-    "next": "10.2.0",
-    "next-images": "^1.7.0",
-    "react": "17.0.2",
-    "react-dom": "17.0.2",
-    "react-hook-form": "^7.33.1",
-    "react-hot-toast": "^2.2.0",
-    "react-icons": "^5.4.0",
-    "react-scroll": "^1.8.7",
-    "styled-components": "^5.3.0",
-    "yup": "^0.32.11"
+    "@vercel/analytics": "^2.0.1",
+    "next": "^16.5.3",
+    "next-intl": "^4.17.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "resend": "^6.51.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/aos": "^3.0.4",
-    "@types/node": "^15.3.0",
-    "@types/react": "^17.0.5",
-    "@types/react-icons": "^3.0.0",
-    "@types/react-scroll": "^1.8.3",
-    "@types/styled-components": "^5.1.9",
-    "@typescript-eslint/eslint-plugin": "^4.23.0",
-    "@typescript-eslint/parser": "^4.23.0",
-    "babel-plugin-inline-react-svg": "^2.0.1",
-    "cz-conventional-changelog": "3.3.0",
-    "eslint": "^7.26.0",
-    "eslint-config-airbnb": "^18.2.1",
-    "eslint-config-airbnb-typescript": "^12.3.1",
-    "eslint-config-prettier": "^8.3.0",
-    "eslint-plugin-import": "^2.23.2",
-    "eslint-plugin-jsx-a11y": "^6.4.1",
-    "eslint-plugin-prettier": "^3.4.0",
-    "eslint-plugin-react": "^7.23.2",
-    "eslint-plugin-react-hooks": "^4.2.0",
-    "prettier": "^2.3.0",
-    "typescript": "^4.2.4"
-  },
-  "config": {
-    "commitizen": {
-      "path": "./node_modules/cz-conventional-changelog"
-    }
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright-core": "1.66.0",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
   }
 }
