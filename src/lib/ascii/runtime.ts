@@ -85,15 +85,32 @@ async function loadFont(canvas: HTMLCanvasElement) {
   return font;
 }
 
+/** Resolves when the element is about to enter the screen, so scenes far below do not slow the load. */
+function approach(element: Element, signal: AbortSignal) {
+  return new Promise<void>(resolve => {
+    const observer = new IntersectionObserver(
+      changes => {
+        if (!changes.some(change => change.isIntersecting)) return;
+        observer.disconnect();
+        resolve();
+      },
+      { rootMargin: '400px' }
+    );
+    observer.observe(element);
+    signal.addEventListener('abort', () => observer.disconnect());
+  });
+}
+
 /** Attaches a scene to a canvas. Returns a function that removes it. */
 export function mountScene(canvas: HTMLCanvasElement, create: (context: SceneContext) => Promise<Scene>) {
-  let isCancelled = false;
+  const unmount = new AbortController();
   start();
-  const ready = loadFont(canvas)
-    .then(font => (isCancelled ? undefined : create({ canvas, font, reducedMotion: isReduced })))
+  const ready = approach(canvas, unmount.signal)
+    .then(() => loadFont(canvas))
+    .then(font => (unmount.signal.aborted ? undefined : create({ canvas, font, reducedMotion: isReduced })))
     .then(scene => {
       if (!scene) return;
-      if (isCancelled) return scene.dispose?.();
+      if (unmount.signal.aborted) return scene.dispose?.();
       entries.set(canvas, { scene, isReady: false, isVisible: true });
       resizeObserver?.observe(canvas);
       visibilityObserver?.observe(canvas);
@@ -104,7 +121,7 @@ export function mountScene(canvas: HTMLCanvasElement, create: (context: SceneCon
   ready.catch(error => console.error('ASCII scene failed to start', error));
 
   return () => {
-    isCancelled = true;
+    unmount.abort();
     const entry = entries.get(canvas);
     if (!entry) return;
     entries.delete(canvas);
