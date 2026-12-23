@@ -1,34 +1,60 @@
-# Welcome to Paulo Marioto's Portfolio 🚀  
+# Portfólio de Paulo Marioto
 
-This portfolio showcases my work, technologies I use, and how you can get in touch with me.  
-Dive in and explore!  
+Site pessoal com desenhos em ASCII feitos no navegador, em português e inglês.
 
-- **🌐 Live Site:** [Preview](https://portfolio-marioto.vercel.app/)  
-- **🎨 Design Prototype:** [Check it out on Figma](https://www.figma.com/file/MPNyQmnxEGh3FzlCL8SUpo/Portfolio-Paulo-Marioto?node-id=0-1&node-type=canvas&t=fEjpC6aXraoxxCRO-0)  
+No ar em https://paulomarioto.vercel.app
 
----
+## Rodar
 
-## 🌟 Preview  
-Get a glimpse of what’s inside:  
+Precisa de Node.js 22 ou mais novo.
 
-<div align="center">
-  <img src=".github/portfolio-marioto-nextjs.jpg" alt="Portfolio Preview" width="100%" />
-</div>  
+```bash
+npm install
+npm run dev
+```
 
----
+O site abre em http://localhost:3000. O inglês fica em `/en`.
 
-## ⚡ Powered By  
-- **[React](https://reactjs.org/):** For a seamless user experience.  
-- **[Next.js](https://nextjs.org/):** Optimized for speed and SEO.  
-- **[TypeScript](https://www.typescriptlang.org/):** Ensuring robust and error-free code.  
-- **[Styled-Components](https://styled-components.com/):** For dynamic and reusable styling.  
-- **[React-Icons](https://react-icons.github.io/react-icons/):** Adding visual appeal with icons.  
-- **[AOS](https://michalsnik.github.io/aos/):** Smooth animations that elevate the UI.  
-- **[React Hook Form](https://react-hook-form.com/):** Effortless form handling.  
-- **[Yup](https://www.npmjs.com/package/yup):** Validating data with precision.  
-- **[EmailJS](https://www.emailjs.com/):** Enabling direct communication from the site.  
+## Formulário de contato
 
----
+O envio usa o [Resend](https://resend.com). Copie `.env.example` para `.env.local` e preencha:
 
-### 🔗 Ready to Connect?  
-Feel free to explore my portfolio and get in touch if you'd like, share ideas, feedback or just say hi!
+| Variável               | Para quê                                      |
+| ---------------------- | --------------------------------------------- |
+| `RESEND_API_KEY`       | Chave da API do Resend                        |
+| `CONTACT_TO_EMAIL`     | Endereço que recebe as mensagens              |
+| `CONTACT_FROM_EMAIL`   | Remetente, em um domínio verificado no Resend |
+| `NEXT_PUBLIC_SITE_URL` | Endereço público do site                      |
+
+Sem as três primeiras, o formulário avisa que não conseguiu enviar e indica o LinkedIn.
+
+O limite de 5 mensagens a cada 10 minutos por visitante fica na memória de cada instância do servidor.
+
+## Como está organizado
+
+| Caminho             | Conteúdo                                       |
+| ------------------- | ---------------------------------------------- |
+| `messages/`         | Todos os textos, um arquivo por idioma         |
+| `src/content/`      | Projetos, links e tecnologias                  |
+| `src/components/`   | Interface                                      |
+| `src/lib/ascii/`    | Motor dos desenhos em ASCII                    |
+| `scripts/ascii.mjs` | Transforma imagens nos dados usados pelo motor |
+
+Os desenhos são feitos em canvas 2D, sem biblioteca 3D. Um único loop anima só o que está na tela, e quem prefere menos movimento vê um quadro parado.
+
+Para trocar o retrato ou a tela do RabbitMQ Flow, substitua a imagem em `src/assets` e rode `npm run ascii`.
+
+## Verificar
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+npm run test:e2e
+```
+
+Os testes usam um servidor local no lugar do Resend, então nenhum e-mail é enviado.
+
+## Créditos
+
+Ilustração original do retrato: nyurei.
