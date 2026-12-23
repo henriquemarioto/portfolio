@@ -1,0 +1,141 @@
+{
+  "meta": {
+    "title": "Paulo Marioto, full-stack Software Engineer",
+    "description": "Portfolio of Paulo Marioto, a full-stack Software Engineer with over 5 years of experience building web applications with Node.js, TypeScript and Cloud."
+  },
+  "nav": {
+    "label": "Main",
+    "home": "Paulo Marioto, home",
+    "skip": "Skip to content",
+    "projects": "Projects",
+    "about": "About",
+    "stack": "Stack",
+    "contact": "Contact",
+    "language": "Language"
+  },
+  "hero": {
+    "intro": "<nowrap>Full-stack</nowrap> Software Engineer. Over 5 years building web applications with Node.js, TypeScript and Cloud.",
+    "cta": "See projects"
+  },
+  "projects": {
+    "title": "Projects",
+    "older": "Older work",
+    "readCase": "Read the case",
+    "readCaseOf": "Read the case: {name}",
+    "code": "Code",
+    "codeOf": "{name} code",
+    "demo": "Demo",
+    "demoOf": "{name} demo",
+    "open": "Open",
+    "openOf": "Open {name}",
+    "next": "Next project",
+    "viewCode": "View the code",
+    "commands": "Commands to run it",
+    "olderList": {
+      "escola-da-terra": "Design and development of the school's website.",
+      "borarachar": "A site for sharing streaming subscriptions with other people.",
+      "lol-login": "A clone of the game's login screen. My first project with TypeScript.",
+      "opencred": "A farm management screen with dynamic charts."
+    }
+  },
+  "rabbitmq-flow": {
+    "summary": "A local tool to manage RabbitMQ. Exchanges, queues and bindings become an interactive canvas where you can test routes, read messages and send dead letters back to their original queue.",
+    "lede": "A local tool to see, change and understand what happens inside RabbitMQ. The topology becomes a canvas, and every message has a visible path.",
+    "figureLabel": "Animated flow: the producer publishes to the exchange, and the message goes to the queue and the consumer. Rejected ones pass through the dead letter exchange, wait in the dead letter queue and then return to the queue",
+    "figureCaption": "Rejected messages are blue. When the dead letter queue fills up, they go back to the original queue.",
+    "roles": {
+      "producer": "producer",
+      "exchange": "exchange",
+      "queue": "queue",
+      "consumer": "consumer",
+      "deadLetterExchange": "exchange",
+      "deadLetterQueue": "dead letter"
+    },
+    "problemTitle": "A message's path is hard to see",
+    "problem1": "Exchanges, bindings, queues and dead letters live on separate screens. When a message goes missing, you have to build the map in your head before you can start investigating.",
+    "problem2": "Here the map is already built. You can create and connect resources by dragging, test where a message would go and follow everything live.",
+    "canvasAlt": "RabbitMQ Flow canvas with a payments scenario: producer, exchange, queues, consumer and dead letter queue connected",
+    "inspectorAlt": "Inspector open on the payments.dlq queue, with an alert about waiting dead letters",
+    "inspectorTitle": "Diagnosis next to the queue",
+    "inspectorText": "History, an estimate of the time to drain, and alerts. Messages can be searched, grouped, edited and published again.",
+    "moveAlt": "Dialog to move messages from payments.dlq back to the original queue",
+    "moveTitle": "Dead letters back where they came from",
+    "moveText": "Each message is published to its target and only then leaves the dead letter queue. Those without a route stay where they are.",
+    "rulesTitle": "Built to point at production without surprises",
+    "rule1": "Anything the app did not create is read-only by default.",
+    "rule2": "Deleting, purging or moving asks you to type the resource name, and the server checks it.",
+    "rule3": "Connections marked as prod start in read-only mode.",
+    "rule4": "Saved connections are encrypted, and the password never returns to the screen.",
+    "buildTitle": "A single application",
+    "build1": "One Next.js 16 project in strict TypeScript serves both the interface and the API. The code follows Clean Architecture, and the process keeps a single active connection at a time.",
+    "build2": "It works with RabbitMQ 3.12 or newer with the management plugin on. The interface is in Portuguese and English, and the license is MIT.",
+    "commands": "git clone https://github.com/henriquemarioto/rabbitmq-flow.git\ncd rabbitmq-flow\ndocker compose up -d --build",
+    "commandsNote": "# opens at http://localhost:8080"
+  },
+  "ticket-platform": {
+    "summary": "End-to-end ticket sales: a seat is held for 10 minutes so nobody else can buy it, the QR code is signed with HMAC and check-in uses the phone's camera.",
+    "lede": "End-to-end ticket sales, from the storefront to the door. Built for the hardest moment: several people wanting the same seat in the same second.",
+    "stage": "STAGE",
+    "figureLabel": "ASCII seat map, with seats being held, sold and released",
+    "figureCaption": "Seats in blue are held by someone. If the purchase is not finished in 10 minutes, the seat is free again.",
+    "problemTitle": "Many clicks, one seat",
+    "problem1": "When a popular event opens, dozens of people pick the same seat at almost the same time. Only one can leave with the ticket.",
+    "problem2": "The hold is a single conditional update in PostgreSQL. It only succeeds if the seat is free or the previous hold has expired, so no distributed lock was needed.",
+    "queryLabel": "Condition used to hold a seat",
+    "rulesTitle": "The database checks the rules too",
+    "rule1": "A partial unique index prevents two active tickets for the same seat.",
+    "rule2": "Constraints keep a sector's capacity from going negative.",
+    "rule3": "The QR code carries an HMAC-SHA256 signature, so a made-up ticket does not get through the door.",
+    "rule4": "Organizers, customers and door staff have separate access.",
+    "buildTitle": "From the storefront to the door",
+    "build1": "A single Next.js 16 project with TypeScript and Prisma serves all three roles. The seat map updates live through Server-Sent Events, and door staff scan the QR code with a phone camera.",
+    "build2": "It was built for Verzel's Elite Dev technical challenge, with every architecture decision documented in the repository.",
+    "commands": "git clone https://github.com/henriquemarioto/ticket-platform-verzel.git\ncd ticket-platform-verzel\ncp .env.example .env\ndocker compose up -d --build",
+    "commandsNote": ""
+  },
+  "about": {
+    "title": "About",
+    "portrait": "ASCII portrait: short dark hair, round glasses and a handheld console in both hands. Activate to scatter the characters",
+    "credit": "Original illustration: nyurei",
+    "lead": "I mostly work on multi-tenant platforms: content management, admin panels with role-based access, and the APIs behind them.",
+    "focus": "I focus on performance and reliability. In practice, that means fixing memory leaks, putting Redis in front of heavy requests, tuning SQL queries and setting up the logs, metrics and alerts that show when something breaks.",
+    "personal": "I have been programming since 2017, live in São Paulo and study Software Engineering. I like technology, games, pixel art and ASCII."
+  },
+  "stack": {
+    "title": "Stack",
+    "backend": "Backend",
+    "data": "Data",
+    "frontend": "Frontend",
+    "cloud": "Cloud",
+    "testing": "Testing",
+    "practices": "Practices",
+    "testingKinds": "unit and integration tests"
+  },
+  "contact": {
+    "title": "Write to me",
+    "intro": "A job, a project or an idea to discuss. I will reply to the email address you leave here.",
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone (optional)",
+    "message": "Message",
+    "trap": "Leave this field empty",
+    "send": "Send message",
+    "sending": "Sending…",
+    "sentTitle": "Message sent",
+    "sentText": "Thanks for writing. The reply will arrive in your inbox.",
+    "again": "Write another",
+    "errors": {
+      "name": "Enter your name.",
+      "email": "Enter a valid email address, such as name@site.com.",
+      "message": "Write your message.",
+      "tooLong": "This text is over the length limit.",
+      "limited": "You have already sent several messages. Try again in a few minutes.",
+      "failed": "The message was not sent. Try again or reach me on <link>LinkedIn</link>."
+    }
+  },
+  "notFound": {
+    "title": "This page has sunk",
+    "text": "Error 404. The address has changed or never existed.",
+    "back": "Back to the home page"
+  }
+}
