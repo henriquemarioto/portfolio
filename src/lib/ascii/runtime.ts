@@ -46,10 +46,17 @@ function onMotionChange() {
   if (isReduced()) for (const entry of entries.values()) draw(entry, 0);
 }
 
+/** With reduced motion the loop is off, so scenes tied to the scroll position redraw here. */
+function onScroll() {
+  if (!isReduced()) return;
+  for (const entry of entries.values()) if (entry.isVisible && entry.scene.followsScroll) draw(entry, 0);
+}
+
 function start() {
   if (motionQuery) return;
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   motionQuery.addEventListener('change', onMotionChange);
+  window.addEventListener('scroll', onScroll, { passive: true });
   resizeObserver = new ResizeObserver(changes => {
     for (const { target } of changes) {
       const entry = entries.get(target);

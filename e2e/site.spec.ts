@@ -168,3 +168,67 @@ test('search engines get titles, languages, a sitemap and a share image', async 
   expect(sitemap.match(/<loc>/g)).toHaveLength(6);
   expect(await (await request.get('/robots.txt')).text()).toContain('Sitemap: ');
 });
+
+test('the M shows a pointer and jumps out of the water on click', async ({ page }) => {
+  await page.goto('/');
+  const button = page.getByRole('button', { name: 'Fazer o M saltar da água' });
+  await expect(button).toBeVisible();
+  await expect(button).toHaveCSS('cursor', 'pointer');
+
+  // Counts what is drawn right above the solid, a place only a jump reaches.
+  const above = () =>
+    page
+      .locator('canvas[data-ascii="sea"]')
+      .first()
+      .evaluate((canvas: HTMLCanvasElement) => {
+        const solid = document.querySelector<HTMLElement>('[data-solid]');
+        const context = canvas.getContext('2d');
+        if (!solid || !context) return -1;
+        const density = canvas.width / canvas.clientWidth;
+        const height = 26;
+        const { data } = context.getImageData(
+          solid.offsetLeft * density,
+          (solid.offsetTop - height - 14) * density,
+          solid.offsetWidth * density,
+          height * density
+        );
+        let count = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 60) count++;
+        return count;
+      });
+  const calm = await above();
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(above, { intervals: [40] }).toBeGreaterThan(calm + 400);
+  await expect.poll(above, { timeout: 10_000 }).toBeLessThan(calm + 100);
+});
+
+test('the background current stays clear of the text', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = 'auto';
+    document.querySelector('#projects')?.scrollIntoView();
+  });
+  await expect.poll(() => inkOf(page, 'current')).toBeGreaterThan(100);
+  const underTitle = () =>
+    page
+      .locator('canvas[data-ascii="current"]')
+      .first()
+      .evaluate((canvas: HTMLCanvasElement) => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('#projects-title') as Element);
+        const text = range.getBoundingClientRect();
+        const box = canvas.getBoundingClientRect();
+        const density = canvas.width / canvas.clientWidth;
+        const pixels = canvas
+          .getContext('2d')
+          ?.getImageData(
+            (text.left - box.left) * density,
+            (text.top - box.top) * density,
+            text.width * density,
+            text.height * density
+          ).data;
+        return pixels?.some((value, i) => i % 4 === 3 && value > 0);
+      });
+  await expect.poll(underTitle).toBe(false);
+});

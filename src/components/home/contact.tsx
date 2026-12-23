@@ -10,7 +10,7 @@ export function Contact() {
       aria-labelledby="contact-title"
       className="page grid gap-x-[clamp(40px,6vw,88px)] gap-y-12 py-[clamp(40px,5vw,72px)] lg:grid-cols-2"
     >
-      <div className="flex flex-col gap-6">
+      <div data-quiet className="flex flex-col gap-6">
         <h2
           id="contact-title"
           className="text-balance text-[clamp(48px,7vw,100px)] leading-[0.95] tracking-[-0.055em]"
@@ -27,7 +27,9 @@ export function Contact() {
           </a>
         </div>
       </div>
-      <ContactForm />
+      <div data-quiet>
+        <ContactForm />
+      </div>
     </section>
   );
 }

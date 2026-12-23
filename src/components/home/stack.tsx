@@ -9,10 +9,10 @@ export function Stack() {
       aria-labelledby="stack-title"
       className="page flex scroll-mt-10 flex-col gap-8 pb-[clamp(56px,7vw,104px)]"
     >
-      <h2 id="stack-title" className="heading-section">
+      <h2 id="stack-title" data-quiet="text" className="heading-section">
         {t('title')}
       </h2>
-      <dl className="border-soft border-b">
+      <dl data-quiet className="border-soft border-b">
         {STACK.map(({ id, items }) => (
           <div
             key={id}

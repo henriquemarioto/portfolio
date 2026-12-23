@@ -13,10 +13,10 @@ function FeaturedRow({ slug, media }: { slug: FeaturedSlug; media: ReactNode }) 
   const href = `/projects/${slug}`;
   return (
     <article className="grid items-center gap-x-[clamp(32px,4.5vw,64px)] gap-y-7 lg:grid-cols-2">
-      <Link href={href} aria-label={t('projects.readCaseOf', { name })}>
+      <Link href={href} data-quiet aria-label={t('projects.readCaseOf', { name })}>
         {media}
       </Link>
-      <div className="flex flex-col gap-4">
+      <div data-quiet className="flex flex-col gap-4">
         <h3 className="heading-block">{name}</h3>
         <p className="text-[19px] text-soft leading-normal">{t(`${slug}.summary`)}</p>
         <p className="text-[15px] text-muted">{project.technologies}</p>
@@ -51,7 +51,7 @@ export function Projects() {
       />
     ),
     'ticket-platform': (
-      <div className="relative aspect-[1600/950] border border-line">
+      <div className="relative aspect-[1600/950] border border-line bg-black">
         <AsciiCanvas
           scene={{ kind: 'seats', stage: t('ticket-platform.stage') }}
           label={t('ticket-platform.figureLabel')}
@@ -66,15 +66,17 @@ export function Projects() {
       aria-labelledby="projects-title"
       className="page flex flex-col gap-[clamp(56px,7vw,104px)] pt-[clamp(72px,9vw,136px)] pb-[clamp(56px,7vw,104px)]"
     >
-      <h2 id="projects-title" className="heading-section mb-[clamp(-48px,-3vw,-16px)]">
+      <h2 id="projects-title" data-quiet="text" className="heading-section mb-[clamp(-48px,-3vw,-16px)]">
         {t('projects.title')}
       </h2>
       {FEATURED_SLUGS.map(slug => (
         <FeaturedRow key={slug} slug={slug} media={media[slug]} />
       ))}
       <div className="flex flex-col gap-5">
-        <h3 className="text-2xl leading-tight tracking-[-0.02em]">{t('projects.older')}</h3>
-        <ul className="border-line border-b">
+        <h3 data-quiet="text" className="text-2xl leading-tight tracking-[-0.02em]">
+          {t('projects.older')}
+        </h3>
+        <ul data-quiet className="border-line border-b">
           {OLDER.map(({ id, name, technologies, url, code }) => (
             <li
               key={id}

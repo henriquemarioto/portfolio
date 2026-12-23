@@ -14,6 +14,7 @@
     "language": "Idioma"
   },
   "hero": {
+    "jump": "Fazer o M saltar da água",
     "intro": "Software Engineer <nowrap>full-stack</nowrap>. São mais de 5 anos construindo aplicações web com Node.js, TypeScript e Cloud.",
     "cta": "Ver projetos"
   },
@@ -133,6 +134,7 @@
     }
   },
   "notFound": {
+    "jump": "Fazer o 404 saltar da água",
     "title": "Esta página afundou",
     "text": "Erro 404. O endereço mudou ou nunca existiu.",
     "back": "Voltar para o início"

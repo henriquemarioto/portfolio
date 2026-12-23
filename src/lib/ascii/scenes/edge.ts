@@ -25,19 +25,18 @@ export const createEdge: SceneFactory<EdgeOptions> = (scene, { color }) => {
       context.clearRect(0, 0, grid.width, grid.height);
       context.fillStyle = color;
       const crests = Array.from({ length: cols }, (_, col) => crest((col * cellWidth) / 210, time));
+      crests.forEach((height, col) => {
+        // One block per column, on whole pixels, so no seams show between cells.
+        const firstFull = Math.max(0, Math.ceil((height + 0.58 / 2.6) * rows - 0.5));
+        const left = Math.floor(col * cellWidth);
+        const top = Math.floor(firstFull * cellHeight);
+        context.fillRect(left, top, Math.ceil((col + 1) * cellWidth) - left, grid.height - top);
+      });
       for (let row = 0; row < rows; row++) {
         let line = '';
         for (let col = 0; col < cols; col++) {
           const density = ((row + 0.5) / rows - crests[col]) * 2.6 + 0.42;
-          if (density >= 1) {
-            context.fillRect(
-              col * cellWidth - 0.3,
-              row * cellHeight - 0.3,
-              cellWidth + 0.6,
-              cellHeight + 0.6
-            );
-            line += ' ';
-          } else if (density <= 0) {
+          if (density <= 0 || density >= 1) {
             line += ' ';
           } else {
             line += RAMP[clamp(Math.round((density + (hash(col, row) - 0.5) * 0.16) * last), 0, last)];

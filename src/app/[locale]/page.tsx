@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { Backdrop } from '@/components/ascii/backdrop';
 import { WaveEdge } from '@/components/ascii/wave-edge';
 import { About } from '@/components/home/about';
 import { Contact } from '@/components/home/contact';
@@ -24,16 +25,18 @@ export default function HomePage() {
     <>
       <main id="content" tabIndex={-1} className="outline-none">
         <Hero />
-        <Projects />
-        <WaveEdge color="#fff" />
-        <div className="overflow-x-clip bg-white text-black">
+        <Backdrop tone="dark">
+          <Projects />
+          <WaveEdge color="#fff" />
+        </Backdrop>
+        <Backdrop tone="light">
           <About />
           <Stack />
           <WaveEdge color="#0384fc" />
-        </div>
-        <div className="bg-accent text-black">
+        </Backdrop>
+        <Backdrop tone="accent">
           <Contact />
-        </div>
+        </Backdrop>
       </main>
       <SiteFooter />
     </>

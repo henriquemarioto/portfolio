@@ -14,6 +14,7 @@
     "language": "Language"
   },
   "hero": {
+    "jump": "Make the M jump out of the water",
     "intro": "<nowrap>Full-stack</nowrap> Software Engineer. Over 5 years building web applications with Node.js, TypeScript and Cloud.",
     "cta": "See projects"
   },
@@ -133,6 +134,7 @@
     }
   },
   "notFound": {
+    "jump": "Make the 404 jump out of the water",
     "title": "This page has sunk",
     "text": "Error 404. The address has changed or never existed.",
     "back": "Back to the home page"

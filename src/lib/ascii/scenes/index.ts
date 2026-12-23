@@ -1,4 +1,5 @@
 import type { PaletteName, PictureData, Scene, SceneContext } from '../core';
+import type { CurrentOptions } from './current';
 import type { EdgeOptions } from './edge';
 import type { FlowOptions } from './flow';
 import type { SeaOptions } from './sea';
@@ -9,6 +10,7 @@ export type PictureKey = 'rabbitmq-flow';
 /** Serializable description of a scene, so server components can ask for one. */
 export type SceneSpec =
   | ({ kind: 'sea' } & SeaOptions)
+  | ({ kind: 'current' } & CurrentOptions)
   | ({ kind: 'edge' } & EdgeOptions)
   | ({ kind: 'seats' } & SeatsOptions)
   | ({ kind: 'flow' } & FlowOptions)
@@ -24,6 +26,8 @@ export async function createScene(spec: SceneSpec, context: SceneContext): Promi
   switch (spec.kind) {
     case 'sea':
       return (await import('./sea')).createSea(context, spec);
+    case 'current':
+      return (await import('./current')).createCurrent(context, spec);
     case 'edge':
       return (await import('./edge')).createEdge(context, spec);
     case 'seats':

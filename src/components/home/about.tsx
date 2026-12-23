@@ -9,11 +9,11 @@ export function About() {
       aria-labelledby="about-title"
       className="page grid items-center gap-x-[clamp(40px,6vw,88px)] gap-y-12 pt-[clamp(40px,5vw,72px)] pb-[clamp(64px,8vw,120px)] lg:grid-cols-2"
     >
-      <figure className="flex flex-col gap-3">
+      <figure data-quiet className="flex flex-col gap-3">
         <Portrait label={t('portrait')} />
         <figcaption className="text-[#666] text-sm">{t('credit')}</figcaption>
       </figure>
-      <div className="flex flex-col gap-6">
+      <div data-quiet className="flex flex-col gap-6">
         <h2 id="about-title" className="heading-section">
           {t('title')}
         </h2>

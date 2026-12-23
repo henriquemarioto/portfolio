@@ -19,7 +19,7 @@ function Screen({ src, name }: { src: StaticImageData; name: 'inspector' | 'move
         sizes="(min-width: 1024px) 46vw, 92vw"
         className="h-auto w-full"
       />
-      <figcaption className="flex flex-col gap-2">
+      <figcaption data-quiet className="flex flex-col gap-2">
         <h3 className="text-2xl leading-tight tracking-[-0.025em]">{t(`${name}Title`)}</h3>
         <p className="text-soft">{t(`${name}Text`)}</p>
       </figcaption>

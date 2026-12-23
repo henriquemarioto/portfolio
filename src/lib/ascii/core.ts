@@ -35,6 +35,8 @@ export interface Scene {
   still: number;
   /** False for scenes that draw once per resize. */
   animated: boolean;
+  /** True for scenes that depend on the scroll position, redrawn on scroll even with reduced motion. */
+  followsScroll?: boolean;
   /** Fits the backing store to the element. Returns false while it has no size. */
   resize(): boolean;
   frame(time: number): void;
@@ -126,28 +128,40 @@ export class CharGrid {
     this.depth.fill(-Infinity);
   }
 
-  /** Draws one string per row and shade, which is far cheaper than one call per cell. */
+  /** Draws the luminance and material buffers. */
   paint(palette: Palette) {
-    const { context, cols, rows, luminance, material } = this;
+    const { luminance, material } = this;
+    this.paintCells(
+      [...palette[0], ...palette[1]],
+      cell => (luminance[cell] <= 0.03 ? -1 : material[cell] * 4 + shade(luminance[cell])),
+      cell => glyph(luminance[cell])
+    );
+  }
+
+  /**
+   * Draws one string per row and colour, which is far cheaper than one call per cell.
+   * A colour index below zero leaves the cell empty.
+   */
+  paintCells(colors: readonly string[], colorOf: (cell: number) => number, charOf: (cell: number) => string) {
+    const { context, cols, rows } = this;
     context.clearRect(0, 0, this.width, this.height);
     for (let row = 0; row < rows; row++) {
-      const runs: (string[] | undefined)[] = new Array(8);
+      const runs: (string[] | undefined)[] = new Array(colors.length);
       for (let col = 0; col < cols; col++) {
         const cell = row * cols + col;
-        const light = luminance[cell];
-        if (light <= 0.03) continue;
-        const char = glyph(light);
+        const key = colorOf(cell);
+        if (key < 0) continue;
+        const char = charOf(cell);
         if (char === ' ') continue;
-        const key = material[cell] * 4 + shade(light);
         const run = runs[key] ?? [];
         runs[key] = run;
         while (run.length < col) run.push(' ');
         run.push(char);
       }
-      for (let key = 0; key < 8; key++) {
+      for (let key = 0; key < colors.length; key++) {
         const run = runs[key];
         if (!run) continue;
-        context.fillStyle = palette[key >> 2][key & 3];
+        context.fillStyle = colors[key];
         context.fillText(run.join(''), 0, row * this.cellHeight);
       }
     }

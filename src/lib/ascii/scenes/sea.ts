@@ -35,6 +35,22 @@ function layoutFor(solid: SolidName | undefined, width: number, height: number):
 }
 
 const CAMERA = 4.6;
+/** Upward speed of a jump, in units of the solid per second. */
+const JUMP_SPEED = 2.4;
+const JUMP_FREQUENCY = 5.5;
+const JUMP_DAMPING = 1.3;
+
+interface Ring {
+  start: number;
+  force: number;
+}
+
+interface Drop {
+  x: number;
+  y: number;
+  speedX: number;
+  speedY: number;
+}
 
 /** Water in perspective, optionally with a lit solid and its reflection. */
 export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', solid }) => {
@@ -46,6 +62,90 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
   let waterline = 0;
   let points = new Float32Array(0);
   let quiet = new Float32Array(0);
+
+  // The solid jumps like a buoy: a damped spring around the waterline, with a full turn in the air.
+  const button = host.querySelector<HTMLButtonElement>('button[data-solid]');
+  let clock = 0;
+  let lift = 0;
+  let speed = 0;
+  let spin = 0;
+  let spinTarget = 0;
+  let glow = 0;
+  let isInverted = false;
+  let rings: Ring[] = [];
+  let drops: Drop[] = [];
+
+  function onClick(event: MouseEvent) {
+    if (scene.reducedMotion()) {
+      isInverted = !isInverted;
+      frame(clock);
+      return;
+    }
+    const isLeft = event.detail > 0 && event.offsetX < (button?.offsetWidth ?? 0) / 2;
+    spinTarget += isLeft ? -Math.PI * 2 : Math.PI * 2;
+    speed = JUMP_SPEED;
+    splash(0.6, 40);
+  }
+
+  function splash(force: number, count: number) {
+    rings.push({ start: clock, force });
+    const centerX = layout.centerX * grid.width;
+    for (let i = 0; i < count; i++) {
+      const side = Math.random() * 2 - 1;
+      drops.push({
+        x: centerX + side * layout.scale * 1.2,
+        y: waterline * grid.cellHeight,
+        speedX: side * layout.scale * (0.5 + Math.random() * 1.3) * force,
+        speedY: -layout.scale * (0.8 + Math.random() ** 2 * 3.2) * force
+      });
+    }
+  }
+
+  function moveSolid(time: number) {
+    const seconds = clamp(time - clock, 0, 0.05);
+    clock = time;
+    const before = lift;
+    speed += (-lift * JUMP_FREQUENCY ** 2 - speed * 2 * JUMP_DAMPING) * seconds;
+    lift += speed * seconds;
+    if (before > 0 && lift <= 0 && speed < -0.7) splash(Math.min(1, -speed / 1.5), 150);
+    spin += (spinTarget - spin) * (1 - Math.exp(-seconds * 3.4));
+    const isAimed = button?.matches(':hover, :focus-visible') ?? false;
+    glow += ((isAimed ? 1 : 0) - glow) * 0.16;
+
+    rings = rings.filter(ring => time - ring.start < 4);
+    for (const drop of drops) {
+      drop.speedY += layout.scale * 5.2 * seconds;
+      drop.x += drop.speedX * seconds;
+      drop.y += drop.speedY * seconds;
+    }
+    drops = drops.filter(drop => drop.y <= waterline * grid.cellHeight + 1);
+  }
+
+  function drawDrops() {
+    for (const { x, y, speedY } of drops) {
+      const col = Math.floor(x / grid.cellWidth);
+      const row = Math.floor(y / grid.cellHeight);
+      if (col < 0 || row < 0 || col >= grid.cols || row >= grid.rows) continue;
+      const cell = row * grid.cols + col;
+      const pace = Math.abs(speedY) / layout.scale;
+      grid.luminance[cell] = Math.min(1, 0.55 + pace * 0.25);
+      // Fast drops are white foam, slow ones take the colour of the water.
+      grid.material[cell] = pace > 1 ? 0 : 1;
+    }
+  }
+
+  function placeButton() {
+    if (!button) return;
+    const halfWidth = layout.scale * (solid === '404' ? 2.15 : 1.05);
+    const bottom = waterline * grid.cellHeight;
+    const top = bottom - layout.scale * 1.9;
+    button.style.left = `${layout.centerX * grid.width - halfWidth}px`;
+    button.style.top = `${top}px`;
+    button.style.width = `${halfWidth * 2}px`;
+    button.style.height = `${bottom - top}px`;
+    button.hidden = false;
+  }
+  button?.addEventListener('click', onClick);
 
   /** Fades the scene out around elements marked with data-quiet, to keep their text readable. */
   function measureQuiet() {
@@ -72,9 +172,9 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
   }
 
   function drawSolid(time: number) {
-    const yaw = Math.sin(time * 0.45) * 0.42 - 0.3 + (pointer.x - 0.5) * 0.9;
+    const yaw = Math.sin(time * 0.45) * 0.42 - 0.3 + (pointer.x - 0.5) * 0.9 + spin;
     const pitch = 0.1 + (pointer.y - 0.4) * 0.35;
-    const bob = Math.sin(time * 0.8) * 0.035;
+    const bob = Math.sin(time * 0.8) * 0.035 + lift + glow * 0.04;
     const cosYaw = Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
     const cosPitch = Math.cos(pitch);
@@ -118,10 +218,11 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
       const dz = lightZ - z;
       const distance = Math.hypot(dx, dy, dz);
       const diffuse = Math.max(0, (dx * nx + dy * ny + dz * nz) / distance);
-      grid.luminance[cell] = isSide
+      const light = isSide
         ? 0.3 + (diffuse * 0.7) / (1 + 0.08 * distance * distance)
         : 0.2 + (1.3 * diffuse) / (1 + 0.2 * distance * distance) + 0.25 * diffuse ** 14;
-      grid.material[cell] = isSide ? 1 : 0;
+      grid.luminance[cell] = light + glow * 0.16;
+      grid.material[cell] = isSide === isInverted ? 0 : 1;
     }
   }
 
@@ -148,6 +249,15 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
       const ripple = Math.max(0, Math.sin(reach * 0.055 - time * 6)) * Math.exp(-reach / 130);
       light += pointer.presence * 0.5 * ripple;
     }
+    for (const { start, force } of rings) {
+      const age = time - start;
+      const dx = (col / grid.cols - layout.centerX) * grid.width;
+      const dy = (row - waterline) * grid.cellHeight * 2.6;
+      const behind = age * 330 - Math.hypot(dx, dy) + layout.scale * 0.5;
+      if (behind < 0) continue;
+      const wave = Math.max(0, Math.sin(behind * 0.05)) * Math.exp(-behind / 170);
+      light += 1.3 * force * wave * Math.exp(-age * 0.75);
+    }
     light *= gain;
 
     if (solid && row > waterline) {
@@ -164,6 +274,32 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
     return light;
   }
 
+  function frame(time: number) {
+    pointer.step();
+    grid.clear();
+    const horizonRow = Math.round(layout.horizon * grid.rows);
+    if (solid) {
+      moveSolid(time);
+      drawSolid(time);
+    }
+    for (let row = 0; row < grid.rows; row++) {
+      for (let col = 0; col < grid.cols; col++) {
+        const cell = row * grid.cols + col;
+        if (grid.depth[cell] === -Infinity) {
+          if (row >= horizonRow) {
+            grid.luminance[cell] = water(row, col, time, horizonRow);
+            grid.material[cell] = 1;
+          } else if (solid) {
+            grid.luminance[cell] = star(row, col, time);
+          }
+        }
+      }
+    }
+    drawDrops();
+    for (let cell = 0; cell < quiet.length; cell++) grid.luminance[cell] *= quiet[cell];
+    grid.paint(PALETTES[palette]);
+  }
+
   return {
     still: 2.4,
     animated: true,
@@ -174,30 +310,14 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
         waterline = Math.round(layout.horizon * grid.rows + 3 + grid.rows * 0.03);
         points = sampleSolid(solid, (grid.cellWidth / layout.scale) * 0.62);
       }
+      placeButton();
       measureQuiet();
       return true;
     },
-    frame(time) {
-      pointer.step();
-      grid.clear();
-      const horizonRow = Math.round(layout.horizon * grid.rows);
-      if (solid) drawSolid(time);
-      for (let row = 0; row < grid.rows; row++) {
-        for (let col = 0; col < grid.cols; col++) {
-          const cell = row * grid.cols + col;
-          if (grid.depth[cell] === -Infinity) {
-            if (row >= horizonRow) {
-              grid.luminance[cell] = water(row, col, time, horizonRow);
-              grid.material[cell] = 1;
-            } else if (solid) {
-              grid.luminance[cell] = star(row, col, time);
-            }
-          }
-        }
-      }
-      for (let cell = 0; cell < quiet.length; cell++) grid.luminance[cell] *= quiet[cell];
-      grid.paint(PALETTES[palette]);
-    },
-    dispose: () => pointer.dispose()
+    frame,
+    dispose() {
+      pointer.dispose();
+      button?.removeEventListener('click', onClick);
+    }
   };
 };
