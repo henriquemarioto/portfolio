@@ -40,7 +40,7 @@ O limite de 5 mensagens a cada 10 minutos por visitante fica na memória de cada
 | `src/lib/ascii/`    | Motor dos desenhos em ASCII                    |
 | `scripts/ascii.mjs` | Transforma imagens nos dados usados pelo motor |
 
-Os desenhos são feitos em canvas 2D, sem biblioteca 3D. Um único loop anima só o que está na tela, e quem prefere menos movimento vê um quadro parado.
+Os desenhos são feitos em canvas, sem biblioteca 3D. Um único loop anima a 60 quadros por segundo só o que está na tela e redesenha só os caracteres que mudaram. O retrato usa WebGL, ou canvas 2D quando ele não existe. Aparelhos que não acompanham caem para 30 quadros, e quem prefere menos movimento vê um quadro parado.
 
 Para trocar o retrato ou a tela do RabbitMQ Flow, substitua a imagem em `src/assets` e rode `npm run ascii`.
 

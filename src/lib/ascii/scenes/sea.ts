@@ -1,6 +1,7 @@
 import {
   CharGrid,
   clamp,
+  ease,
   hash,
   PALETTES,
   type PaletteName,
@@ -78,7 +79,7 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
   function onClick(event: MouseEvent) {
     if (scene.reducedMotion()) {
       isInverted = !isInverted;
-      frame(clock);
+      frame(clock, 0);
       return;
     }
     const isLeft = event.detail > 0 && event.offsetX < (button?.offsetWidth ?? 0) / 2;
@@ -101,22 +102,21 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
     }
   }
 
-  function moveSolid(time: number) {
-    const seconds = clamp(time - clock, 0, 0.05);
+  function moveSolid(time: number, delta: number) {
     clock = time;
     const before = lift;
-    speed += (-lift * JUMP_FREQUENCY ** 2 - speed * 2 * JUMP_DAMPING) * seconds;
-    lift += speed * seconds;
+    speed += (-lift * JUMP_FREQUENCY ** 2 - speed * 2 * JUMP_DAMPING) * delta;
+    lift += speed * delta;
     if (before > 0 && lift <= 0 && speed < -0.7) splash(Math.min(1, -speed / 1.5), 150);
-    spin += (spinTarget - spin) * (1 - Math.exp(-seconds * 3.4));
+    spin += (spinTarget - spin) * (1 - Math.exp(-delta * 3.4));
     const isAimed = button?.matches(':hover, :focus-visible') ?? false;
-    glow += ((isAimed ? 1 : 0) - glow) * 0.16;
+    glow += ((isAimed ? 1 : 0) - glow) * ease(0.16, delta);
 
     rings = rings.filter(ring => time - ring.start < 4);
     for (const drop of drops) {
-      drop.speedY += layout.scale * 5.2 * seconds;
-      drop.x += drop.speedX * seconds;
-      drop.y += drop.speedY * seconds;
+      drop.speedY += layout.scale * 5.2 * delta;
+      drop.x += drop.speedX * delta;
+      drop.y += drop.speedY * delta;
     }
     drops = drops.filter(drop => drop.y <= waterline * grid.cellHeight + 1);
   }
@@ -274,18 +274,18 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
     return light;
   }
 
-  function frame(time: number) {
-    pointer.step();
+  function frame(time: number, delta: number) {
+    pointer.step(delta);
     grid.clear();
     const horizonRow = Math.round(layout.horizon * grid.rows);
     if (solid) {
-      moveSolid(time);
+      moveSolid(time, delta);
       drawSolid(time);
     }
     for (let row = 0; row < grid.rows; row++) {
       for (let col = 0; col < grid.cols; col++) {
         const cell = row * grid.cols + col;
-        if (grid.depth[cell] === -Infinity) {
+        if (grid.depth[cell] === -Infinity && quiet[cell] > 0) {
           if (row >= horizonRow) {
             grid.luminance[cell] = water(row, col, time, horizonRow);
             grid.material[cell] = 1;

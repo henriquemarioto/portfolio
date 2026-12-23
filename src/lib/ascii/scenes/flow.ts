@@ -196,8 +196,8 @@ export const createFlow: SceneFactory<FlowOptions> = (scene, { roles }) => {
       for (let i = 0; i < 520; i++) step(0.04);
       return true;
     },
-    frame() {
-      if (!scene.reducedMotion()) step(0.045);
+    frame(_time, delta) {
+      step(delta);
       const { context, cellWidth, cellHeight } = grid;
       context.clearRect(0, 0, grid.width, grid.height);
       for (const cells of Object.values(layout.edges)) drawEdge(cells);

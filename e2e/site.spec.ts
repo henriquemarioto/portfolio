@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import sharp from 'sharp';
 
 const PAGES = ['/', '/en', '/projects/rabbitmq-flow', '/en/projects/ticket-platform'];
 
@@ -119,22 +120,24 @@ test('the portrait reacts to a click and puts itself back together', async ({ pa
   await page.goto('/');
   const portrait = page.getByRole('button', { name: /^Retrato em ASCII/ });
   await portrait.scrollIntoViewIfNeeded();
-  await expect.poll(() => inkOf(page, 'portrait')).toBeGreaterThan(5000);
+  await expect(portrait.locator('canvas')).toHaveAttribute('data-ready', 'true');
 
-  // Blue marks characters away from their place.
-  const blue = () =>
-    page.locator('canvas[data-ascii="portrait"]').evaluate((canvas: HTMLCanvasElement) => {
-      const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
-      let count = 0;
-      for (let i = 0; i < pixels.length; i += 4)
-        if (pixels[i + 3] > 60 && pixels[i + 2] > pixels[i] + 60) count++;
-      return count;
-    });
+  // Blue marks characters away from their place. The graphics card draws them, so read a screenshot.
+  const blue = async () => {
+    const { data, info } = await sharp(await portrait.screenshot())
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    let count = 0;
+    for (let i = 0; i < data.length; i += info.channels) if (data[i + 2] > data[i] + 60) count++;
+    return count / (data.length / info.channels);
+  };
+  await expect.poll(blue).toBeGreaterThan(0.001);
   const calm = await blue();
+  expect(calm).toBeLessThan(0.05);
   await portrait.focus();
   await page.keyboard.press('Enter');
-  await expect.poll(blue, { intervals: [50] }).toBeGreaterThan(calm * 3 + 1000);
-  await expect.poll(blue, { timeout: 15_000 }).toBeLessThan(calm * 1.5 + 500);
+  await expect.poll(blue, { intervals: [50] }).toBeGreaterThan(calm + 0.05);
+  await expect.poll(blue, { timeout: 15_000 }).toBeLessThan(calm + 0.01);
 });
 
 test('the lens follows the pointer and returns to its place', async ({ page, isMobile }) => {

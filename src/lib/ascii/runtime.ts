@@ -1,6 +1,11 @@
 import type { Scene, SceneContext } from './core';
 
-const FRAME_INTERVAL = 38;
+/** Shortest time between frames, in milliseconds. Screens above 100 Hz skip some, to save battery. */
+const FULL_RATE = 10.5;
+/** About 30 frames a second on any screen, for devices that cannot keep up. */
+const HALF_RATE = 28;
+/** An average gap above this, in milliseconds, means that frames are being lost. */
+const SLOW_GAP = 24;
 
 interface Entry {
   scene: Scene;
@@ -14,19 +19,31 @@ let resizeObserver: ResizeObserver | undefined;
 let visibilityObserver: IntersectionObserver | undefined;
 let request = 0;
 let previous = 0;
+let interval = FULL_RATE;
+let lastTick = 0;
+let averageGap = 16;
 
 const isReduced = () => motionQuery?.matches ?? false;
 
-function draw({ scene, isReady }: Entry, now: number) {
-  if (isReady) scene.frame(isReduced() ? scene.still : now / 1000 + scene.still);
+function draw({ scene, isReady }: Entry, now: number, delta = 0) {
+  if (isReady) scene.frame(isReduced() ? scene.still : now / 1000 + scene.still, delta);
+}
+
+/** Drops to half the frames when the device falls behind: a steady 30 looks better than an uneven 45. */
+function pace(now: number) {
+  averageGap += (Math.min(now - lastTick, 40) - averageGap) * 0.03;
+  lastTick = now;
+  if (averageGap > SLOW_GAP) interval = HALF_RATE;
 }
 
 function tick(now: number) {
   request = requestAnimationFrame(tick);
-  if (now - previous < FRAME_INTERVAL) return;
+  pace(now);
+  if (now - previous < interval) return;
+  const delta = Math.min((now - previous) / 1000, 0.05);
   previous = now;
   for (const entry of entries.values()) {
-    if (entry.isVisible && entry.scene.animated) draw(entry, now);
+    if (entry.isVisible && entry.scene.animated) draw(entry, now, delta);
   }
 }
 
@@ -71,6 +88,9 @@ function start() {
         const entry = entries.get(target);
         if (entry) entry.isVisible = isIntersecting;
       }
+      // Other scenes are on screen now, so give the full rate another chance.
+      interval = FULL_RATE;
+      averageGap = 16;
       schedule();
     },
     { rootMargin: '80px' }

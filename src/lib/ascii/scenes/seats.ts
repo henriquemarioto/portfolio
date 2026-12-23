@@ -55,8 +55,8 @@ export const createSeats: SceneFactory<SeatsOptions> = (scene, { stage }) => {
       open(isWide(grid.width) ? 36 : 14);
       return true;
     },
-    frame(time) {
-      pointer.step();
+    frame(time, delta) {
+      pointer.step(delta);
       trade(time);
       const { context, cellWidth, fontSize } = grid;
       context.clearRect(0, 0, grid.width, grid.height);

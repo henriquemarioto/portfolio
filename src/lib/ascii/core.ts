@@ -39,7 +39,8 @@ export interface Scene {
   followsScroll?: boolean;
   /** Fits the backing store to the element. Returns false while it has no size. */
   resize(): boolean;
-  frame(time: number): void;
+  /** Draws the scene. `delta` is how long the last frame lasted, in seconds, or 0 for a still one. */
+  frame(time: number, delta: number): void;
   dispose?(): void;
 }
 
@@ -51,6 +52,9 @@ export const smoothstep = (value: number) => {
   const v = clamp(value, 0, 1);
   return v * v * (3 - 2 * v);
 };
+
+/** Share of the way to a target covered in `delta` seconds, when `rate` is covered every 50 ms. */
+export const ease = (rate: number, delta: number) => 1 - (1 - rate) ** (delta * 20);
 
 /** Stable pseudo-random number in 0..1 for a pair of coordinates. */
 export const hash = (a: number, b: number) => {
@@ -68,16 +72,20 @@ export function get2d(canvas: HTMLCanvasElement) {
 }
 
 /** Sizes the canvas for the screen density. Returns null while the element has no size. */
-export function fitCanvas(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) {
+export function fitCanvas(canvas: HTMLCanvasElement, context?: CanvasRenderingContext2D) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (!width || !height) return null;
   const density = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(width * density);
   canvas.height = Math.round(height * density);
-  context.setTransform(density, 0, 0, density, 0, 0);
+  context?.setTransform(density, 0, 0, density, 0, 0);
   return { width, height, density };
 }
+
+/** Room for every character in every colour: 14 characters by 8 colours at most. */
+const SHEET_COLS = 16;
+const SHEET_ROWS = 8;
 
 /** A canvas divided into character cells, painted from luminance and material buffers. */
 export class CharGrid {
@@ -93,6 +101,13 @@ export class CharGrid {
   material = new Uint8Array(0);
   depth = new Float32Array(0);
 
+  private density = 1;
+  /** What each cell shows now: 0 when empty, otherwise the character code and its colour. */
+  private shown = new Uint16Array(0);
+  /** Ready-made pictures of the characters, drawn the first time each one is needed. */
+  private readonly sprites = document.createElement('canvas');
+  private readonly slots = new Map<number, number>();
+
   constructor(
     private readonly scene: SceneContext,
     private readonly fontSizeFor: (width: number) => number,
@@ -101,25 +116,38 @@ export class CharGrid {
     this.context = get2d(scene.canvas);
   }
 
+  /** Cells take whole device pixels, so each one can be cleared and drawn without touching others. */
   resize() {
     const size = fitCanvas(this.scene.canvas, this.context);
     if (!size) return false;
-    this.width = size.width;
-    this.height = size.height;
-    this.fontSize = this.fontSizeFor(size.width);
-    this.context.font = `500 ${this.fontSize}px ${this.scene.font}`;
-    this.context.textBaseline = 'top';
+    const { width, height, density } = size;
+    this.width = width;
+    this.height = height;
+    this.density = density;
+    this.setFont(this.context, 100);
+    const advance = this.context.measureText('M'.repeat(10)).width / 1000;
+    this.cellWidth = Math.floor(this.fontSizeFor(width) * advance * density + 0.3) / density;
+    this.fontSize = this.cellWidth / advance;
+    this.cellHeight = Math.round(this.fontSize * this.lineHeight * density) / density;
+    this.setFont(this.context, this.fontSize);
     // Any letter spacing turns ligatures off, which would otherwise merge runs such as "==".
     if ('letterSpacing' in this.context) this.context.letterSpacing = '0.001px';
-    this.cellWidth = this.context.measureText('M'.repeat(100)).width / 100;
-    this.cellHeight = this.fontSize * this.lineHeight;
-    this.cols = Math.ceil(this.width / this.cellWidth);
-    this.rows = Math.ceil(this.height / this.cellHeight);
+    this.cols = Math.ceil(width / this.cellWidth);
+    this.rows = Math.ceil(height / this.cellHeight);
     const cells = this.cols * this.rows;
     this.luminance = new Float32Array(cells);
     this.material = new Uint8Array(cells);
     this.depth = new Float32Array(cells);
+    this.shown = new Uint16Array(cells);
+    this.slots.clear();
+    this.sprites.width = Math.round(this.cellWidth * density) * SHEET_COLS;
+    this.sprites.height = Math.round(this.cellHeight * density) * SHEET_ROWS;
     return true;
+  }
+
+  private setFont(context: CanvasRenderingContext2D, size: number) {
+    context.font = `500 ${size}px ${this.scene.font}`;
+    context.textBaseline = 'top';
   }
 
   clear() {
@@ -139,32 +167,55 @@ export class CharGrid {
   }
 
   /**
-   * Draws one string per row and colour, which is far cheaper than one call per cell.
+   * Draws only the cells that changed since the last call, which is what makes 60 frames a second cheap.
    * A colour index below zero leaves the cell empty.
    */
   paintCells(colors: readonly string[], colorOf: (cell: number) => number, charOf: (cell: number) => string) {
-    const { context, cols, rows } = this;
-    context.clearRect(0, 0, this.width, this.height);
-    for (let row = 0; row < rows; row++) {
-      const runs: (string[] | undefined)[] = new Array(colors.length);
-      for (let col = 0; col < cols; col++) {
-        const cell = row * cols + col;
-        const key = colorOf(cell);
-        if (key < 0) continue;
-        const char = charOf(cell);
-        if (char === ' ') continue;
-        const run = runs[key] ?? [];
-        runs[key] = run;
-        while (run.length < col) run.push(' ');
-        run.push(char);
-      }
-      for (let key = 0; key < colors.length; key++) {
-        const run = runs[key];
-        if (!run) continue;
-        context.fillStyle = colors[key];
-        context.fillText(run.join(''), 0, row * this.cellHeight);
-      }
+    const { context, cols, shown, cellWidth, cellHeight } = this;
+    const spriteWidth = cellWidth * this.density;
+    const spriteHeight = cellHeight * this.density;
+    for (let cell = 0; cell < shown.length; cell++) {
+      const color = colorOf(cell);
+      const char = color < 0 ? ' ' : charOf(cell);
+      const code = char === ' ' ? 0 : (color << 8) | char.charCodeAt(0);
+      if (code === shown[cell]) continue;
+      const x = (cell % cols) * cellWidth;
+      const y = Math.floor(cell / cols) * cellHeight;
+      if (shown[cell]) context.clearRect(x, y, cellWidth, cellHeight);
+      shown[cell] = code;
+      if (!code) continue;
+      const slot = this.slots.get(code) ?? this.addSprite(code, char, colors[color]);
+      context.drawImage(
+        this.sprites,
+        (slot % SHEET_COLS) * spriteWidth,
+        Math.floor(slot / SHEET_COLS) * spriteHeight,
+        spriteWidth,
+        spriteHeight,
+        x,
+        y,
+        cellWidth,
+        cellHeight
+      );
     }
+  }
+
+  private addSprite(code: number, char: string, color: string) {
+    const slot = this.slots.size;
+    this.slots.set(code, slot);
+    const sheet = get2d(this.sprites);
+    const { cellWidth, cellHeight } = this;
+    const x = (slot % SHEET_COLS) * cellWidth;
+    const y = Math.floor(slot / SHEET_COLS) * cellHeight;
+    sheet.setTransform(this.density, 0, 0, this.density, 0, 0);
+    this.setFont(sheet, this.fontSize);
+    sheet.fillStyle = color;
+    sheet.save();
+    sheet.beginPath();
+    sheet.rect(x, y, cellWidth, cellHeight);
+    sheet.clip();
+    sheet.fillText(char, x, y);
+    sheet.restore();
+    return slot;
   }
 }
 
@@ -194,10 +245,10 @@ export class PointerTracker {
     this.target = { x: 0.5, y: 0.4, presence: 0 };
   };
 
-  step() {
-    this.x += (this.target.x - this.x) * 0.09;
-    this.y += (this.target.y - this.y) * 0.09;
-    this.presence += (this.target.presence - this.presence) * 0.08;
+  step(delta: number) {
+    this.x += (this.target.x - this.x) * ease(0.09, delta);
+    this.y += (this.target.y - this.y) * ease(0.09, delta);
+    this.presence += (this.target.presence - this.presence) * ease(0.08, delta);
   }
 
   dispose() {

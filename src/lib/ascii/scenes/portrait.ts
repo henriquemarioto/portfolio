@@ -1,5 +1,6 @@
 import {
   clamp,
+  ease,
   fitCanvas,
   get2d,
   hash,
@@ -10,6 +11,7 @@ import {
   type SceneFactory,
   shade
 } from '../core';
+import { createGlyphBatch } from '../glyph-batch';
 
 export interface PortraitOptions {
   data: PictureData;
@@ -30,7 +32,7 @@ const LAST = RAMP.length - 1;
 /** A portrait that blinks, turns to the pointer, parts around it and bursts on click. */
 export const createPortrait: SceneFactory<PortraitOptions> = (scene, { data, smallData }) => {
   const { canvas } = scene;
-  const context = get2d(canvas);
+  const batch = createGlyphBatch(canvas, data.w * data.h);
   const target: HTMLElement = canvas.closest('button') ?? canvas;
   const [ink, accent] = PALETTES.light;
   const sprites = document.createElement('canvas');
@@ -47,8 +49,8 @@ export const createPortrait: SceneFactory<PortraitOptions> = (scene, { data, sma
   let density = 1;
   let cellWidth = 0;
   let cellHeight = 0;
-  let spriteWidth = 0;
-  let spriteHeight = 0;
+  /** Side of a sprite, in device pixels. */
+  let tile = 0;
   let tinted = false;
   const pointer = { x: AWAY, y: AWAY };
   const turn = { x: 0, y: 0, targetX: 0, targetY: 0 };
@@ -70,22 +72,20 @@ export const createPortrait: SceneFactory<PortraitOptions> = (scene, { data, sma
     speedY = new Float32Array(count);
   }
 
-  /** Pre-draws every character in every shade: copying an image is cheaper than drawing text. */
+  /** Pre-draws every character in every shade: copying a picture is cheaper than drawing text. */
   function drawSprites() {
-    spriteWidth = Math.ceil(cellWidth * 1.6 * density);
-    spriteHeight = Math.ceil(cellHeight * 1.3 * density);
-    sprites.width = spriteWidth * RAMP.length;
-    sprites.height = spriteHeight * 8;
+    tile = Math.ceil(cellHeight * 1.3 * density);
+    sprites.width = tile * RAMP.length;
+    sprites.height = tile * 8;
     const sheet = get2d(sprites);
     sheet.font = `500 ${(cellWidth / 0.6) * 1.08 * density}px ${scene.font}`;
     sheet.textAlign = 'center';
     sheet.textBaseline = 'middle';
     [...ink, ...accent].forEach((color, row) => {
       sheet.fillStyle = color;
-      for (let i = 1; i < RAMP.length; i++) {
-        sheet.fillText(RAMP[i], (i + 0.5) * spriteWidth, (row + 0.5) * spriteHeight);
-      }
+      for (let i = 1; i < RAMP.length; i++) sheet.fillText(RAMP[i], (i + 0.5) * tile, (row + 0.5) * tile);
     });
+    batch.load(sprites, tile);
   }
 
   function locate(event: MouseEvent) {
@@ -109,7 +109,7 @@ export const createPortrait: SceneFactory<PortraitOptions> = (scene, { data, sma
   function onClick(event: MouseEvent) {
     if (scene.reducedMotion()) {
       tinted = !tinted;
-      frame(0);
+      frame(0, 0);
       return;
     }
     // Keyboard clicks have no position, so they burst from the centre.
@@ -124,20 +124,21 @@ export const createPortrait: SceneFactory<PortraitOptions> = (scene, { data, sma
     }
   }
 
-  function moveCharacter(i: number, col: number, row: number) {
+  /** The strengths are per 50 ms, and `steps` says how many of those have passed. */
+  function moveCharacter(i: number, col: number, row: number, steps: number, damping: number) {
     const dx = (col + 0.5) * cellWidth + offsetX[i] - pointer.x;
     const dy = (row + 0.5) * cellHeight + offsetY[i] - pointer.y;
     const distance = Math.hypot(dx, dy);
     const reach = size * 0.17;
     if (distance < reach) {
-      const push = (1 - distance / reach) * 8;
+      const push = (1 - distance / reach) * 8 * steps;
       speedX[i] += (dx / (distance + 1)) * push;
       speedY[i] += (dy / (distance + 1)) * push;
     }
-    speedX[i] = (speedX[i] - offsetX[i] * 0.085) * 0.8;
-    speedY[i] = (speedY[i] - offsetY[i] * 0.085) * 0.8;
-    offsetX[i] += speedX[i];
-    offsetY[i] += speedY[i];
+    speedX[i] = (speedX[i] - offsetX[i] * 0.085 * steps) * damping;
+    speedY[i] = (speedY[i] - offsetY[i] * 0.085 * steps) * damping;
+    offsetX[i] += speedX[i] * steps;
+    offsetY[i] += speedY[i] * steps;
   }
 
   function closeEyes(u: number, v: number, light: number) {
@@ -149,10 +150,12 @@ export const createPortrait: SceneFactory<PortraitOptions> = (scene, { data, sma
     return light;
   }
 
-  function frame(time: number) {
-    turn.x += (turn.targetX - turn.x) * 0.12;
-    turn.y += (turn.targetY - turn.y) * 0.12;
-    context.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+  function frame(time: number, delta: number) {
+    turn.x += (turn.targetX - turn.x) * ease(0.12, delta);
+    turn.y += (turn.targetY - turn.y) * ease(0.12, delta);
+    const steps = delta * 20;
+    const damping = 0.8 ** steps;
+    batch.clear();
     const isStill = scene.reducedMotion();
     const isBlinking = !isStill && (time % 4.6 < 0.16 || (time % 13.8 > 0.32 && time % 13.8 < 0.46));
     const margin = size * PORTRAIT_BLEED;
@@ -161,7 +164,7 @@ export const createPortrait: SceneFactory<PortraitOptions> = (scene, { data, sma
     for (let row = 0; row < h; row++) {
       for (let col = 0; col < w; col++) {
         const i = row * w + col;
-        if (!isStill) moveCharacter(i, col, row);
+        if (steps) moveCharacter(i, col, row, steps, damping);
 
         // Reading further from the pointer where the face is closer makes the head turn.
         const u = (col + 0.5) / w;
@@ -186,21 +189,15 @@ export const createPortrait: SceneFactory<PortraitOptions> = (scene, { data, sma
 
         const isAccent = tinted || accented[source] === 1 || Math.hypot(offsetX[i], offsetY[i]) > cellWidth;
         const spriteRow = isAccent ? 4 + Math.max(1, shade(light)) : shade(light);
-        const width = spriteWidth / density;
-        const height = spriteHeight / density;
-        context.drawImage(
-          sprites,
-          Math.max(1, Math.round(light * LAST)) * spriteWidth,
-          spriteRow * spriteHeight,
-          spriteWidth,
-          spriteHeight,
-          margin + (col + 0.5) * cellWidth + offsetX[i] - width / 2,
-          margin + (row + 0.5) * cellHeight + offsetY[i] - height / 2,
-          width,
-          height
+        batch.add(
+          (margin + (col + 0.5) * cellWidth + offsetX[i]) * density,
+          (margin + (row + 0.5) * cellHeight + offsetY[i]) * density,
+          Math.max(1, Math.round(light * LAST)),
+          spriteRow
         );
       }
     }
+    batch.flush();
   }
 
   target.addEventListener('pointermove', onMove);
@@ -211,7 +208,7 @@ export const createPortrait: SceneFactory<PortraitOptions> = (scene, { data, sma
     still: 1,
     animated: true,
     resize() {
-      const box = fitCanvas(canvas, context);
+      const box = fitCanvas(canvas);
       if (!box) return false;
       density = box.density;
       size = box.width / (1 + 2 * PORTRAIT_BLEED);
@@ -223,6 +220,7 @@ export const createPortrait: SceneFactory<PortraitOptions> = (scene, { data, sma
     },
     frame,
     dispose() {
+      batch.dispose();
       target.removeEventListener('pointermove', onMove);
       target.removeEventListener('pointerleave', onLeave);
       target.removeEventListener('click', onClick);

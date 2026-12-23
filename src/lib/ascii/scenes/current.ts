@@ -1,4 +1,4 @@
-import { CharGrid, clamp, type SceneFactory, smoothstep } from '../core';
+import { CharGrid, clamp, ease, type SceneFactory, smoothstep } from '../core';
 
 /** Faint to strong, then the colour near the pointer. */
 const TONES = {
@@ -86,8 +86,8 @@ export const createCurrent: SceneFactory<CurrentOptions> = (scene, { tone }) => 
       keys = new Int8Array(chars.length);
       return true;
     },
-    frame(time) {
-      pointer.presence += ((pointer.isOver ? 1 : 0) - pointer.presence) * 0.1;
+    frame(time, delta) {
+      pointer.presence += ((pointer.isOver ? 1 : 0) - pointer.presence) * ease(0.1, delta);
       const origin = scene.canvas.getBoundingClientRect();
       const hostBox = host.getBoundingClientRect();
       const boxes = quietBoxes(origin);
