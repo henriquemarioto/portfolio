@@ -2,6 +2,7 @@
 
 import Image, { type StaticImageData } from 'next/image';
 import { type CSSProperties, useEffect, useRef } from 'react';
+import { clamp, smoothstep } from '@/lib/ascii/core';
 import type { PictureKey } from '@/lib/ascii/scenes';
 import { AsciiCanvas } from './ascii-canvas';
 
@@ -16,15 +17,20 @@ interface LensImageProps {
 
 const GROWTH = 1.45;
 const MAX_TILT = 2.5;
+/** Room around the card, in pixels, where it already leans towards the pointer. */
+const MARGIN = 90;
 
 /** A screenshot drawn in ASCII, with a circle that shows the real one and follows the pointer. */
 export function LensImage({ src, alt, picture, rest, sizes }: LensImageProps) {
+  // The frame never tilts, so distances measured from it stay steady.
+  const frameRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const { x, y, radius } = rest;
 
   useEffect(() => {
+    const frame = frameRef.current;
     const box = boxRef.current;
-    if (!box) return;
+    if (!frame || !box) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const resting = { x, y, radius, tiltX: 0, tiltY: 0 };
     const current = { ...resting };
@@ -51,50 +57,81 @@ export function LensImage({ src, alt, picture, rest, sizes }: LensImageProps) {
     }
 
     function aim(next: typeof resting) {
+      if (next === target) return;
       target = next;
       if (!request) request = requestAnimationFrame(step);
     }
 
-    function onMove(event: PointerEvent) {
-      if (!box) return;
-      const bounds = box.getBoundingClientRect();
-      const px = (event.clientX - bounds.left) / bounds.width;
-      const py = (event.clientY - bounds.top) / bounds.height;
-      const tilt = motion.matches ? 0 : MAX_TILT * 2;
+    let pointer: { x: number; y: number } | undefined;
+
+    function follow() {
+      if (!frame || !pointer) return aim(resting);
+      const bounds = frame.getBoundingClientRect();
+      const px = (pointer.x - bounds.left) / bounds.width;
+      const py = (pointer.y - bounds.top) / bounds.height;
+      const insideX = clamp(px, 0, 1);
+      const insideY = clamp(py, 0, 1);
+      const distance = Math.hypot((px - insideX) * bounds.width, (py - insideY) * bounds.height);
+      // Grows from nothing at the end of the margin to full at the edge of the card.
+      const pull = smoothstep(1 - distance / MARGIN);
+      if (pull === 0) return aim(resting);
+      const tilt = motion.matches ? 0 : MAX_TILT * 2 * pull;
       aim({
-        x: px * 100,
-        y: py * 100,
-        radius: radius * GROWTH,
-        tiltX: (0.5 - py) * tilt,
-        tiltY: (px - 0.5) * tilt
+        x: x + (insideX * 100 - x) * pull,
+        y: y + (insideY * 100 - y) * pull,
+        radius: radius * (1 + (GROWTH - 1) * pull),
+        tiltX: (0.5 - insideY) * tilt,
+        tiltY: (insideX - 0.5) * tilt
       });
     }
-    const onLeave = () => aim(resting);
 
-    box.addEventListener('pointermove', onMove);
-    box.addEventListener('pointerleave', onLeave);
+    function onMove(event: PointerEvent) {
+      pointer = { x: event.clientX, y: event.clientY };
+      follow();
+    }
+    function onLeave() {
+      pointer = undefined;
+      follow();
+    }
+    // A finger has no hover: lifting it is leaving.
+    function onUp(event: PointerEvent) {
+      if (event.pointerType !== 'mouse') onLeave();
+    }
+
+    // The margin lies outside the card, so listen on the page instead of covering its neighbours.
+    const page = document.documentElement;
+    page.addEventListener('pointermove', onMove);
+    page.addEventListener('pointerleave', onLeave);
+    page.addEventListener('pointercancel', onLeave);
+    page.addEventListener('pointerup', onUp);
+    window.addEventListener('scroll', follow, { passive: true });
     return () => {
       cancelAnimationFrame(request);
-      box.removeEventListener('pointermove', onMove);
-      box.removeEventListener('pointerleave', onLeave);
+      page.removeEventListener('pointermove', onMove);
+      page.removeEventListener('pointerleave', onLeave);
+      page.removeEventListener('pointercancel', onLeave);
+      page.removeEventListener('pointerup', onUp);
+      window.removeEventListener('scroll', follow);
     };
   }, [x, y, radius]);
 
   return (
-    <div
-      ref={boxRef}
-      className="@container relative overflow-hidden border border-line bg-black"
-      style={
-        {
-          aspectRatio: `${src.width} / ${src.height}`,
-          '--lens-x': x,
-          '--lens-y': y,
-          '--lens-r': radius
-        } as CSSProperties
-      }
-    >
-      <AsciiCanvas scene={{ kind: 'picture', picture }} className="absolute inset-0 size-full" />
-      <Image src={src} alt={alt} fill sizes={sizes} className="lens object-cover" />
+    <div ref={frameRef}>
+      <div
+        ref={boxRef}
+        className="@container relative overflow-hidden border border-line bg-black"
+        style={
+          {
+            aspectRatio: `${src.width} / ${src.height}`,
+            '--lens-x': x,
+            '--lens-y': y,
+            '--lens-r': radius
+          } as CSSProperties
+        }
+      >
+        <AsciiCanvas scene={{ kind: 'picture', picture }} className="absolute inset-0 size-full" />
+        <Image src={src} alt={alt} fill sizes={sizes} className="lens object-cover" />
+      </div>
     </div>
   );
 }

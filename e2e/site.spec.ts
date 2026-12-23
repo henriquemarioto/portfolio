@@ -149,8 +149,18 @@ test('the lens follows the pointer and returns to its place', async ({ page, isM
   expect(await lensX()).toBe(67);
   await box.hover({ position: { x: 60, y: 60 } });
   await expect.poll(lensX).toBeLessThan(15);
-  await page.mouse.move(5, 5);
+
+  // Just outside the card it still leans, and further away it rests.
+  const card = await box.locator('..').boundingBox();
+  if (!card) throw new Error('The card is not on screen');
+  const transform = () => box.evaluate(element => element.style.transform);
+  await page.mouse.move(card.x - 30, card.y + card.height / 2);
+  await expect.poll(lensX).toBeGreaterThan(10);
+  expect(await lensX()).toBeLessThan(60);
+  expect(await transform()).toContain('rotateY(-');
+  await page.mouse.move(card.x + card.width / 2, card.y - 110);
   await expect.poll(lensX).toBeGreaterThan(66);
+  await expect.poll(transform).toBe('');
 });
 
 test('search engines get titles, languages, a sitemap and a share image', async ({ page, request }) => {
