@@ -1,60 +1,37 @@
 # Portfólio de Paulo Marioto
 
-Site pessoal com desenhos em ASCII feitos no navegador, em português e inglês.
+Meu site pessoal, com desenhos em ASCII animados no navegador. Está em português e inglês.
 
-No ar em https://paulomarioto.vercel.app
+**No ar em [paulomarioto.vercel.app](https://paulomarioto.vercel.app)**
 
-## Rodar
+[![Topo do site: o nome Paulo Marioto ao lado de um M em 3D feito de caracteres, refletido em um mar de ASCII](.github/preview.png)](https://paulomarioto.vercel.app)
 
-Precisa de Node.js 22 ou mais novo.
+## O que tem no site
+
+- Um M em 3D que flutua no mar e salta da água no clique
+- Um retrato que segue o mouse, abre espaço em volta dele e se espalha no clique
+- Os casos do RabbitMQ Flow e do Ticket Platform, cada um com sua página
+- Projetos mais antigos, stack e um formulário de contato
+
+Os desenhos são feitos por um motor próprio, sem biblioteca 3D. Quem prefere menos movimento no sistema vê tudo parado.
+
+## Tecnologias
+
+Next.js, React, TypeScript, Tailwind CSS, next-intl, Resend, Playwright e Biome.
+
+## Rodar na sua máquina
+
+Com Node.js 22 ou mais novo:
 
 ```bash
 npm install
 npm run dev
 ```
 
-O site abre em http://localhost:3000. O inglês fica em `/en`.
+O site abre em http://localhost:3000.
 
-## Formulário de contato
+## Contato
 
-O envio usa o [Resend](https://resend.com). Copie `.env.example` para `.env.local` e preencha:
-
-| Variável               | Para quê                                      |
-| ---------------------- | --------------------------------------------- |
-| `RESEND_API_KEY`       | Chave da API do Resend                        |
-| `CONTACT_TO_EMAIL`     | Endereço que recebe as mensagens              |
-| `CONTACT_FROM_EMAIL`   | Remetente, em um domínio verificado no Resend |
-| `NEXT_PUBLIC_SITE_URL` | Endereço público do site                      |
-
-Sem as três primeiras, o formulário avisa que não conseguiu enviar e indica o LinkedIn.
-
-O limite de 5 mensagens a cada 10 minutos por visitante fica na memória de cada instância do servidor.
-
-## Como está organizado
-
-| Caminho             | Conteúdo                                       |
-| ------------------- | ---------------------------------------------- |
-| `messages/`         | Todos os textos, um arquivo por idioma         |
-| `src/content/`      | Projetos, links e tecnologias                  |
-| `src/components/`   | Interface                                      |
-| `src/lib/ascii/`    | Motor dos desenhos em ASCII                    |
-| `scripts/ascii.mjs` | Transforma imagens nos dados usados pelo motor |
-
-Os desenhos são feitos em canvas, sem biblioteca 3D. Um único loop anima a 60 quadros por segundo só o que está na tela e redesenha só os caracteres que mudaram. O retrato usa WebGL, ou canvas 2D quando ele não existe. Aparelhos que não acompanham caem para 30 quadros, e quem prefere menos movimento vê um quadro parado.
-
-Para trocar o retrato ou a tela do RabbitMQ Flow, substitua a imagem em `src/assets` e rode `npm run ascii`.
-
-## Verificar
-
-```bash
-npm run lint
-npm run typecheck
-npm run build
-npm run test:e2e
-```
-
-Os testes usam um servidor local no lugar do Resend, então nenhum e-mail é enviado.
-
-## Créditos
+[LinkedIn](https://www.linkedin.com/in/paulo-marioto/) · [GitHub](https://github.com/henriquemarioto)
 
 Ilustração original do retrato: nyurei.
