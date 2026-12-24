@@ -3,8 +3,8 @@ export const RAMP = ' .\u00b7:-=+*oxX#%@';
 const LAST = RAMP.length - 1;
 
 /** Four shades, faint to strong, for each material. */
-export type Shades = readonly [string, string, string, string];
-export type Palette = readonly [body: Shades, accent: Shades];
+type Shades = readonly [string, string, string, string];
+type Palette = readonly [body: Shades, accent: Shades];
 
 export const PALETTES = {
   dark: [

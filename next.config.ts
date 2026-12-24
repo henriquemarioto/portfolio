@@ -3,9 +3,11 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Without these, `next dev` writes an AGENTS.md file at the root.
+  agentRules: false,
   images: { formats: ['image/avif', 'image/webp'] },
   // TypeScript 7 has no JavaScript compiler API, so type checking runs through its CLI.
-  experimental: { useTypeScriptCli: true },
+  experimental: { useTypeScriptCli: true, agentUpgrade: false },
   async headers() {
     return [
       {

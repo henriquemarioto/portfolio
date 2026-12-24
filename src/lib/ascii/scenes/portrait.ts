@@ -13,14 +13,14 @@ import {
 } from '../core';
 import { createGlyphBatch } from '../glyph-batch';
 
-export interface PortraitOptions {
+interface PortraitOptions {
   data: PictureData;
   /** Coarser version for narrow screens. */
   smallData: PictureData;
 }
 
 /** Room around the picture, as a fraction of its width, for characters that fly off. */
-export const PORTRAIT_BLEED = 0.14;
+const PORTRAIT_BLEED = 0.14;
 
 const EYES = [
   [0.335, 0.43],

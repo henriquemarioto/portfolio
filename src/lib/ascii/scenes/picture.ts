@@ -10,7 +10,7 @@ import {
   shade
 } from '../core';
 
-export interface PictureOptions {
+interface PictureOptions {
   data: PictureData;
   palette?: PaletteName;
 }

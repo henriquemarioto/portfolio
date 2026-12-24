@@ -1,7 +1,7 @@
 import { get2d } from './core';
 
 /** Draws thousands of small pictures from one sheet of square tiles, at any position. */
-export interface GlyphBatch {
+interface GlyphBatch {
   /** Takes a new sheet. Call it again whenever the sheet or the canvas size changes. */
   load(sheet: HTMLCanvasElement, tile: number): void;
   clear(): void;

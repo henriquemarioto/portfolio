@@ -1,7 +1,7 @@
 export const FEATURED_SLUGS = ['rabbitmq-flow', 'ticket-platform'] as const;
 export type FeaturedSlug = (typeof FEATURED_SLUGS)[number];
 
-export interface FeaturedProject {
+interface FeaturedProject {
   name: string;
   technologies: string;
   code: string;
