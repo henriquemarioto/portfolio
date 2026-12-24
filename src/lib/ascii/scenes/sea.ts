@@ -139,9 +139,11 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
     const halfWidth = layout.scale * (solid === '404' ? 2.15 : 1.05);
     const bottom = waterline * grid.cellHeight;
     const top = bottom - layout.scale * 1.9;
-    button.style.left = `${layout.centerX * grid.width - halfWidth}px`;
+    // Percentages keep it inside the page while the window narrows, before the next resize runs.
+    const share = halfWidth / grid.width;
+    button.style.left = `${(layout.centerX - share) * 100}%`;
     button.style.top = `${top}px`;
-    button.style.width = `${halfWidth * 2}px`;
+    button.style.width = `${share * 200}%`;
     button.style.height = `${bottom - top}px`;
     button.hidden = false;
   }
