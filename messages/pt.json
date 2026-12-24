@@ -1,0 +1,142 @@
+{
+  "meta": {
+    "title": "Paulo Marioto, Software Engineer full-stack",
+    "description": "Portfólio de Paulo Marioto, Software Engineer full-stack com mais de 5 anos construindo aplicações web com Node.js, TypeScript e Cloud."
+  },
+  "nav": {
+    "label": "Principal",
+    "home": "Paulo Marioto, início",
+    "skip": "Pular para o conteúdo",
+    "projects": "Projetos",
+    "about": "Sobre",
+    "stack": "Stack",
+    "contact": "Contato",
+    "language": "Idioma"
+  },
+  "hero": {
+    "jump": "Fazer o M saltar da água",
+    "intro": "Software Engineer <nowrap>full-stack</nowrap>. São mais de 5 anos construindo aplicações web com Node.js, TypeScript e Cloud.",
+    "cta": "Ver projetos"
+  },
+  "projects": {
+    "title": "Projetos",
+    "older": "Mais antigos",
+    "readCase": "Ler o caso",
+    "readCaseOf": "Ler o caso: {name}",
+    "code": "Código",
+    "codeOf": "Código de {name}",
+    "demo": "Demo",
+    "demoOf": "Demo de {name}",
+    "open": "Abrir",
+    "openOf": "Abrir {name}",
+    "next": "Próximo projeto",
+    "viewCode": "Ver o código",
+    "commands": "Comandos para rodar",
+    "olderList": {
+      "borarachar": "Site para dividir assinaturas de streaming com outras pessoas.",
+      "lol-login": "Clone da tela de login do jogo. Meu primeiro projeto com TypeScript.",
+      "opencred": "Tela de gestão de fazendas com gráficos dinâmicos."
+    }
+  },
+  "rabbitmq-flow": {
+    "summary": "Ferramenta local para gerenciar RabbitMQ. Exchanges, filas e bindings viram um canvas interativo, onde dá para testar rotas, ler mensagens e devolver dead letters à fila de origem.",
+    "lede": "Uma ferramenta local para ver, mexer e entender o que acontece dentro do RabbitMQ. A topologia vira um canvas, e cada mensagem tem um caminho visível.",
+    "figureLabel": "Fluxo animado: o produtor publica na exchange, a mensagem vai para a fila e para o consumidor. As rejeitadas passam pela dead letter exchange, param na dead letter queue e depois voltam para a fila",
+    "figureCaption": "Mensagens rejeitadas ficam em azul. Quando a dead letter queue enche, elas voltam para a fila de origem.",
+    "roles": {
+      "producer": "produtor",
+      "exchange": "exchange",
+      "queue": "fila",
+      "consumer": "consumidor",
+      "deadLetterExchange": "exchange",
+      "deadLetterQueue": "dead letter"
+    },
+    "problemTitle": "O caminho de uma mensagem é difícil de enxergar",
+    "problem1": "Exchange, binding, fila e dead letter aparecem em telas separadas. Quando uma mensagem some, é preciso montar o mapa de cabeça antes de começar a investigar.",
+    "problem2": "Aqui o mapa já está montado. Dá para criar e ligar recursos arrastando, testar para onde uma mensagem iria e acompanhar tudo ao vivo.",
+    "canvasAlt": "Canvas do RabbitMQ Flow com um cenário de pagamentos: produtor, exchange, filas, consumidor e dead letter queue conectados",
+    "inspectorAlt": "Inspetor aberto na fila payments.dlq, com um alerta de dead letters esperando",
+    "inspectorTitle": "Diagnóstico ao lado da fila",
+    "inspectorText": "Histórico, estimativa de tempo para esvaziar e alertas. As mensagens podem ser buscadas, agrupadas, editadas e publicadas de novo.",
+    "moveAlt": "Janela para mover mensagens da payments.dlq de volta para a fila original",
+    "moveTitle": "Dead letters de volta à origem",
+    "moveText": "Cada mensagem é publicada no destino e só depois sai da dead letter queue. As que não têm rota continuam onde estão.",
+    "rulesTitle": "Feito para apontar para produção sem susto",
+    "rule1": "O que o app não criou é somente leitura por padrão.",
+    "rule2": "Apagar, esvaziar ou mover pede o nome do recurso digitado, e o servidor confere.",
+    "rule3": "Conexões marcadas como prod já começam em modo leitura.",
+    "rule4": "Conexões salvas ficam criptografadas, e a senha nunca volta para a tela.",
+    "buildTitle": "Uma aplicação só",
+    "build1": "O mesmo projeto Next.js 16, em TypeScript estrito, serve a interface e a API. O código segue Clean Architecture e o processo mantém uma única conexão ativa por vez.",
+    "build2": "Funciona com RabbitMQ 3.12 ou mais novo, com o plugin de management ligado. A interface está em português e inglês, e a licença é MIT.",
+    "commands": "git clone https://github.com/henriquemarioto/rabbitmq-flow.git\ncd rabbitmq-flow\ndocker compose up -d --build",
+    "commandsNote": "# abre em http://localhost:8080"
+  },
+  "ticket-platform": {
+    "summary": "Venda de ingressos de ponta a ponta: o assento fica bloqueado por 10 minutos para ninguém comprar o mesmo lugar, o QR Code é assinado com HMAC e o check-in usa a câmera do celular.",
+    "lede": "Venda de ingressos de ponta a ponta, da vitrine à portaria. Feita para o momento mais difícil: várias pessoas querendo o mesmo assento no mesmo segundo.",
+    "stage": "PALCO",
+    "figureLabel": "Mapa de assentos em ASCII, com lugares sendo reservados, vendidos e liberados",
+    "figureCaption": "Os assentos em azul estão reservados por alguém. Se a compra não sai em 10 minutos, o lugar volta a ficar livre.",
+    "problemTitle": "Muitos cliques, um assento só",
+    "problem1": "Em um lançamento concorrido, dezenas de pessoas escolhem a mesma poltrona quase ao mesmo tempo. Só uma pode sair com o ingresso.",
+    "problem2": "A reserva é uma única atualização condicional no PostgreSQL. Ela só passa se o assento está livre ou se a reserva anterior já venceu, então não foi preciso uma trava distribuída.",
+    "queryLabel": "Condição usada para reservar um assento",
+    "rulesTitle": "O banco também confere as regras",
+    "rule1": "Um índice único parcial impede dois ingressos ativos para o mesmo assento.",
+    "rule2": "Constraints não deixam a capacidade de um setor ficar negativa.",
+    "rule3": "O QR Code leva uma assinatura HMAC-SHA256, então um ingresso inventado não passa na portaria.",
+    "rule4": "Organizador, cliente e portaria têm acessos separados.",
+    "buildTitle": "Da vitrine à portaria",
+    "build1": "Um único projeto Next.js 16, com TypeScript e Prisma, atende os três perfis. O mapa de assentos se atualiza ao vivo por Server-Sent Events, e a portaria lê o QR Code pela câmera do celular.",
+    "build2": "Foi construída para o desafio técnico Elite Dev, da Verzel, com cada decisão de arquitetura documentada no repositório.",
+    "commands": "git clone https://github.com/henriquemarioto/ticket-platform-verzel.git\ncd ticket-platform-verzel\ncp .env.example .env\ndocker compose up -d --build",
+    "commandsNote": ""
+  },
+  "about": {
+    "title": "Sobre",
+    "portrait": "Retrato em ASCII: cabelo escuro e curto, óculos redondos e um videogame portátil nas mãos. Ative para espalhar os caracteres",
+    "credit": "Ilustração original: nyurei",
+    "lead": "Trabalho principalmente com plataformas multi-tenant: gestão de conteúdo, painéis com acesso por papel e as APIs por trás deles.",
+    "focus": "Meu foco é desempenho e confiabilidade. Na prática, isso é corrigir vazamento de memória, colocar Redis na frente de requisições pesadas, ajustar consultas SQL e montar os logs, métricas e alertas que avisam quando algo quebra.",
+    "personal": "Programo desde 2017, moro em São Paulo e curso Engenharia de Software. Gosto de tecnologia, jogos, pixel art e ASCII."
+  },
+  "stack": {
+    "title": "Stack",
+    "backend": "Backend",
+    "data": "Dados",
+    "frontend": "Frontend",
+    "cloud": "Cloud",
+    "testing": "Testes",
+    "practices": "Práticas",
+    "testingKinds": "unitários e de integração"
+  },
+  "contact": {
+    "title": "Escreva para mim",
+    "intro": "Uma vaga, um projeto ou uma ideia para trocar. Respondo no e-mail que você deixar aqui.",
+    "name": "Nome",
+    "email": "E-mail",
+    "phone": "Telefone (opcional)",
+    "message": "Mensagem",
+    "trap": "Deixe este campo vazio",
+    "send": "Enviar mensagem",
+    "sending": "Enviando…",
+    "sentTitle": "Mensagem enviada",
+    "sentText": "Valeu por escrever. A resposta chega no seu e-mail.",
+    "again": "Escrever outra",
+    "errors": {
+      "name": "Escreva seu nome.",
+      "email": "Escreva um e-mail válido, como nome@site.com.",
+      "message": "Escreva sua mensagem.",
+      "tooLong": "Este texto passou do limite de tamanho.",
+      "limited": "Você já enviou várias mensagens. Tente de novo em alguns minutos.",
+      "failed": "A mensagem não foi enviada. Tente de novo ou me chame no <link>LinkedIn</link>."
+    }
+  },
+  "notFound": {
+    "jump": "Fazer o 404 saltar da água",
+    "title": "Esta página afundou",
+    "text": "Erro 404. O endereço mudou ou nunca existiu.",
+    "back": "Voltar para o início"
+  }
+}
