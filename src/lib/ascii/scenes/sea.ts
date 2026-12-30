@@ -9,7 +9,8 @@ import {
   type SceneFactory,
   smoothstep
 } from '../core';
-import { type SolidName, sampleSolid } from '../solids';
+import { type Shard, Shatter, WATER_LEVEL } from '../shatter';
+import { pieceCenters, type SolidName, type SplitSolid, sampleSolid, splitSolid } from '../solids';
 
 export interface SeaOptions {
   palette?: PaletteName;
@@ -44,6 +45,8 @@ const JUMP_DAMPING = 1.3;
 interface Ring {
   start: number;
   force: number;
+  /** Column of its centre, in pixels. */
+  x: number;
 }
 
 interface Drop {
@@ -62,6 +65,8 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
   let layout: Layout = { centerX: 0.5, horizon: 0.12, scale: 0 };
   let waterline = 0;
   let points = new Float32Array(0);
+  /** Distance between samples, in units of the solid. */
+  let sampleStep = 1;
   let quiet = new Float32Array(0);
 
   // The solid jumps like a buoy: a damped spring around the waterline, with a full turn in the air.
@@ -76,25 +81,36 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
   let rings: Ring[] = [];
   let drops: Drop[] = [];
 
+  // Clicked many times in a row, the solid breaks and rebuilds itself.
+  const centers = solid ? pieceCenters(solid) : [];
+  const shatter = new Shatter(centers, { onCross: crossWater, onReturn: faceForward, onWhole: seal });
+  let split: SplitSolid | undefined;
+  let yaw = 0;
+  let flash = 0;
+
   function onClick(event: MouseEvent) {
     if (scene.reducedMotion()) {
       isInverted = !isInverted;
       frame(clock, 0);
       return;
     }
+    if (!shatter.hit(clock)) return;
     const isLeft = event.detail > 0 && event.offsetX < (button?.offsetWidth ?? 0) / 2;
     spinTarget += isLeft ? -Math.PI * 2 : Math.PI * 2;
     speed = JUMP_SPEED;
     splash(0.6, 40);
   }
 
-  function splash(force: number, count: number) {
-    rings.push({ start: clock, force });
-    const centerX = layout.centerX * grid.width;
+  /** Throws drops and a ring from the water. The offset and the spread are in units of the solid. */
+  function splash(force: number, count: number, offset = 0, spread = 1.2) {
+    const x = layout.centerX * grid.width + offset * layout.scale;
+    // Rings cost time on every cell of water, so pieces that fall together share one.
+    const last = rings.at(-1);
+    if (!last || spread > 1 || clock - last.start > 0.16) rings.push({ start: clock, force, x });
     for (let i = 0; i < count; i++) {
       const side = Math.random() * 2 - 1;
       drops.push({
-        x: centerX + side * layout.scale * 1.2,
+        x: x + side * layout.scale * spread,
         y: waterline * grid.cellHeight,
         speedX: side * layout.scale * (0.5 + Math.random() * 1.3) * force,
         speedY: -layout.scale * (0.8 + Math.random() ** 2 * 3.2) * force
@@ -102,12 +118,56 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
     }
   }
 
+  /** Where a piece is across the water, once the turn of the whole solid is applied. */
+  const acrossOf = (shard: Shard) => (shard.centerX + shard.x) * Math.cos(yaw) + shard.z * Math.sin(yaw);
+
+  function crossWater(shard: Shard, isFalling: boolean) {
+    if (isFalling) splash(0.65, 26, acrossOf(shard), 0.22);
+    else splash(0.35, 10, acrossOf(shard), 0.18);
+  }
+
+  function shatterSolid() {
+    shatter.breakApart(lift, yaw);
+    spinTarget = spin;
+    flash = 1;
+    for (const shard of shatter.shards) {
+      for (let i = 0; i < 7; i++) {
+        drops.push({
+          x: layout.centerX * grid.width + acrossOf(shard) * layout.scale,
+          y: waterline * grid.cellHeight - (shard.centerY + lift - WATER_LEVEL) * layout.scale,
+          speedX: (acrossOf(shard) * 1.6 + Math.random() * 2 - 1) * layout.scale,
+          speedY: (Math.random() * 2.4 - 2.2) * layout.scale
+        });
+      }
+    }
+    lift = speed = 0;
+  }
+
+  /** Drops what was left of the turn while nothing is in sight. */
+  function faceForward() {
+    spin = spinTarget = 0;
+  }
+
+  /** The last piece pushes the solid down into the water. */
+  function seal() {
+    flash = 1;
+    speed = -1.3;
+    splash(1, 150);
+  }
+
   function moveSolid(time: number, delta: number) {
     clock = time;
-    const before = lift;
-    speed += (-lift * JUMP_FREQUENCY ** 2 - speed * 2 * JUMP_DAMPING) * delta;
-    lift += speed * delta;
-    if (before > 0 && lift <= 0 && speed < -0.7) splash(Math.min(1, -speed / 1.5), 150);
+    if (scene.reducedMotion()) shatter.reset();
+    shatter.step(time, delta);
+    if (!shatter.isBroken) {
+      const before = lift;
+      speed += (-lift * JUMP_FREQUENCY ** 2 - speed * 2 * JUMP_DAMPING) * delta;
+      lift += speed * delta;
+      if (before > 0 && lift <= 0 && speed < -0.7) splash(Math.min(1, -speed / 1.5), 150);
+      if (shatter.isLeaping && speed <= 0) shatterSolid();
+    }
+    flash *= Math.exp(-delta * 3);
+    if (button) button.style.cursor = shatter.isBroken ? 'default' : '';
     spin += (spinTarget - spin) * (1 - Math.exp(-delta * 3.4));
     const isAimed = button?.matches(':hover, :focus-visible') ?? false;
     glow += ((isAimed ? 1 : 0) - glow) * ease(0.16, delta);
@@ -174,7 +234,7 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
   }
 
   function drawSolid(time: number) {
-    const yaw = Math.sin(time * 0.45) * 0.42 - 0.3 + (pointer.x - 0.5) * 0.9 + spin;
+    yaw = Math.sin(time * 0.45) * 0.42 - 0.3 + (pointer.x - 0.5) * 0.9 + spin;
     const pitch = 0.1 + (pointer.y - 0.4) * 0.35;
     const bob = Math.sin(time * 0.8) * 0.035 + lift + glow * 0.04;
     const cosYaw = Math.cos(yaw);
@@ -182,24 +242,43 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
     const cosPitch = Math.cos(pitch);
     const sinPitch = Math.sin(pitch);
     const originX = layout.centerX * grid.width;
-    const originY = waterline * grid.cellHeight - layout.scale * 0.84;
+    const originY = waterline * grid.cellHeight + layout.scale * WATER_LEVEL;
     const lightX = pointer.presence * (pointer.x - layout.centerX) * 2.6 - 0.35;
     const lightY = (0.35 - pointer.y) * 2 + 0.7;
     const lightZ = 2;
+    const { isBroken, hasCracks, tension } = shatter;
+    if (solid && (isBroken || hasCracks)) split ??= splitSolid(solid, points, centers, sampleStep);
+    const samples = isBroken && split ? split.points : points;
 
-    for (let i = 0; i < points.length; i += 6) {
-      const px = points[i];
-      const py = points[i + 1];
-      const pz = points[i + 2];
-      const pnx = points[i + 3];
-      const pny = points[i + 4];
-      const pnz = points[i + 5];
+    for (let i = 0; i < samples.length; i += 6) {
+      let px = samples[i];
+      let py = samples[i + 1];
+      let pz = samples[i + 2];
+      let pnx = samples[i + 3];
+      let pny = samples[i + 4];
+      let pnz = samples[i + 5];
       const isSide = pnz === 0;
+      const isCrack = hasCracks && split !== undefined && tension > split.crack[i / 6];
+      if (isBroken && split) {
+        const shard = shatter.shards[split.owner[i / 6]];
+        const m = shard.matrix;
+        const fromX = px - shard.centerX;
+        const fromY = py - shard.centerY;
+        px = m[0] * fromX + m[1] * fromY + m[2] * pz + shard.centerX + shard.x;
+        py = m[3] * fromX + m[4] * fromY + m[5] * pz + shard.centerY + shard.y;
+        pz = m[6] * fromX + m[7] * fromY + m[8] * pz + shard.z;
+        const normalX = pnx;
+        const normalY = pny;
+        pnx = m[0] * normalX + m[1] * normalY + m[2] * pnz;
+        pny = m[3] * normalX + m[4] * normalY + m[5] * pnz;
+        pnz = m[6] * normalX + m[7] * normalY + m[8] * pnz;
+      }
 
       const x = px * cosYaw + pz * sinYaw;
       const turned = -px * sinYaw + pz * cosYaw;
       const y = py * cosPitch - turned * sinPitch + bob;
-      const z = py * sinPitch + turned * cosPitch;
+      // A crack wins over the surface around it when both fall in the same cell.
+      const z = py * sinPitch + turned * cosPitch + (isCrack ? 0.01 : 0);
       const nx = pnx * cosYaw + pnz * sinYaw;
       const turnedNormal = -pnx * sinYaw + pnz * cosYaw;
       const ny = pny * cosPitch - turnedNormal * sinPitch;
@@ -223,8 +302,8 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
       const light = isSide
         ? 0.3 + (diffuse * 0.7) / (1 + 0.08 * distance * distance)
         : 0.2 + (1.3 * diffuse) / (1 + 0.2 * distance * distance) + 0.25 * diffuse ** 14;
-      grid.luminance[cell] = light + glow * 0.16;
-      grid.material[cell] = isSide === isInverted ? 0 : 1;
+      grid.luminance[cell] = (isCrack ? 0.85 : light) + glow * 0.16 + flash * 0.5;
+      grid.material[cell] = isSide === isInverted && !isCrack ? 0 : 1;
     }
   }
 
@@ -251,9 +330,9 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
       const ripple = Math.max(0, Math.sin(reach * 0.055 - time * 6)) * Math.exp(-reach / 130);
       light += pointer.presence * 0.5 * ripple;
     }
-    for (const { start, force } of rings) {
+    for (const { start, force, x: ringX } of rings) {
       const age = time - start;
-      const dx = (col / grid.cols - layout.centerX) * grid.width;
+      const dx = (col / grid.cols) * grid.width - ringX;
       const dy = (row - waterline) * grid.cellHeight * 2.6;
       const behind = age * 330 - Math.hypot(dx, dy) + layout.scale * 0.5;
       if (behind < 0) continue;
@@ -310,7 +389,9 @@ export const createSea: SceneFactory<SeaOptions> = (scene, { palette = 'dark', s
       layout = layoutFor(solid, grid.width, grid.height);
       if (solid) {
         waterline = Math.round(layout.horizon * grid.rows + 3 + grid.rows * 0.03);
-        points = sampleSolid(solid, (grid.cellWidth / layout.scale) * 0.62);
+        sampleStep = (grid.cellWidth / layout.scale) * 0.62;
+        points = sampleSolid(solid, sampleStep);
+        split = undefined;
       }
       placeButton();
       measureQuiet();
