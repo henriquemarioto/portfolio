@@ -33,5 +33,3 @@ O site abre em http://localhost:3000.
 ## Contato
 
 [LinkedIn](https://www.linkedin.com/in/paulo-marioto/) · [GitHub](https://github.com/henriquemarioto)
-
-Ilustração original do retrato: nyurei.

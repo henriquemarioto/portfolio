@@ -95,11 +95,10 @@
   },
   "about": {
     "title": "About",
-    "portrait": "ASCII portrait: short dark hair, round glasses and a handheld console in both hands. Activate to scatter the characters",
-    "credit": "Original illustration: nyurei",
-    "lead": "I mostly work on multi-tenant platforms: content management, admin panels with role-based access, and the APIs behind them.",
+    "portrait": "ASCII portrait: smiling face with short, dark, curly hair, round glasses, a moustache and a goatee. Activate to scatter the characters",
+    "lead": "I mostly work on multi-tenant platforms: content management, admin panels, high-volume request processing and reliable RESTful APIs.",
     "focus": "I focus on performance and reliability. In practice, that means fixing memory leaks, putting Redis in front of heavy requests, tuning SQL queries and setting up the logs, metrics and alerts that show when something breaks.",
-    "personal": "I have been programming since 2017, live in São Paulo and study Software Engineering. I like technology, games, pixel art and ASCII."
+    "personal": "I have been programming since 2017 and study Software Engineering. I like technology, the games industry and AI."
   },
   "stack": {
     "title": "Stack",

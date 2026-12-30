@@ -95,11 +95,10 @@
   },
   "about": {
     "title": "Sobre",
-    "portrait": "Retrato em ASCII: cabelo escuro e curto, óculos redondos e um videogame portátil nas mãos. Ative para espalhar os caracteres",
-    "credit": "Ilustração original: nyurei",
-    "lead": "Trabalho principalmente com plataformas multi-tenant: gestão de conteúdo, painéis com acesso por papel e as APIs por trás deles.",
+    "portrait": "Retrato em ASCII: rosto sorrindo, cabelo escuro e cacheado, óculos redondos, bigode e cavanhaque. Ative para espalhar os caracteres",
+    "lead": "Trabalho principalmente com plataformas multi-tenant: gestão de conteúdo, painéis administrativos, processamento de alto volume de requisições e APIs RESTful confiáveis.",
     "focus": "Meu foco é desempenho e confiabilidade. Na prática, isso é corrigir vazamento de memória, colocar Redis na frente de requisições pesadas, ajustar consultas SQL e montar os logs, métricas e alertas que avisam quando algo quebra.",
-    "personal": "Programo desde 2017, moro em São Paulo e curso Engenharia de Software. Gosto de tecnologia, jogos, pixel art e ASCII."
+    "personal": "Programo desde 2017 e curso Engenharia de Software. Gosto de tecnologia, indústria de games e IA."
   },
   "stack": {
     "title": "Stack",
