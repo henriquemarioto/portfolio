@@ -23,8 +23,8 @@ interface PortraitOptions {
 const PORTRAIT_BLEED = 0.14;
 
 const EYES = [
-  [0.335, 0.43],
-  [0.512, 0.43]
+  [0.4, 0.381],
+  [0.619, 0.385]
 ] as const;
 const AWAY = -1e4;
 const LAST = RAMP.length - 1;
@@ -169,7 +169,7 @@ export const createPortrait: SceneFactory<PortraitOptions> = (scene, { data, sma
         // Reading further from the pointer where the face is closer makes the head turn.
         const u = (col + 0.5) / w;
         const v = (row + 0.5) / h;
-        const closeness = Math.exp(-((u - 0.46) ** 2 / 0.07 + (v - 0.4) ** 2 / 0.1));
+        const closeness = Math.exp(-((u - 0.51) ** 2 / 0.07 + (v - 0.39) ** 2 / 0.1));
         const breath = isStill ? 0 : Math.sin(time * 1.3) * 0.004 * (1 - v);
         const sourceCol = Math.round((u - turn.x * 0.085 * closeness) * w - 0.5);
         const sourceRow = Math.round((v - turn.y * 0.06 * closeness + breath) * h - 0.5);

@@ -18,7 +18,8 @@ export const FEATURED: Record<FeaturedSlug, FeaturedProject> = {
   'ticket-platform': {
     name: 'Ticket Platform',
     technologies: 'Next.js 16, Prisma, PostgreSQL, Zod',
-    code: 'https://github.com/henriquemarioto/ticket-platform-verzel'
+    code: 'https://github.com/henriquemarioto/ticket-platform',
+    demo: 'https://ticket-platform-sooty.vercel.app'
   }
 };
 
