@@ -1,9 +1,8 @@
 import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
-import { notFound } from 'next/navigation';
-import { hasLocale, NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getMessages } from 'next-intl/server';
 import { SiteHeader } from '@/components/site-header';
 import { PERSON, SITE_URL } from '@/content/site';
 import { LANGUAGE_TAGS, routing } from '@/i18n/routing';
@@ -24,9 +23,12 @@ export function generateStaticParams() {
   return routing.locales.map(locale => ({ locale }));
 }
 
-export default async function LocaleLayout({ children, params }: LayoutProps<'/[locale]'>) {
-  const { locale } = await params;
-  if (!hasLocale(routing.locales, locale)) notFound();
+/**
+ * Pages check the language, not this layout: a notFound() thrown here has no
+ * boundary above it, so Next.js would show its own 404 page.
+ */
+export default async function LocaleLayout({ children }: LayoutProps<'/[locale]'>) {
+  const locale = await getLocale();
   const { contact } = await getMessages();
   return (
     <html lang={LANGUAGE_TAGS[locale]} className={`${sans.variable} ${mono.variable}`}>

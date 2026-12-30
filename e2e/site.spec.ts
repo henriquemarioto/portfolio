@@ -148,7 +148,14 @@ test('the first Tab offers to skip to the content', async ({ page }) => {
 for (const [path, title] of [
   ['/nada', 'Esta página afundou'],
   ['/projects/nada', 'Esta página afundou'],
-  ['/en/nothing', 'This page has sunk']
+  ['/en/nothing', 'This page has sunk'],
+  // These skip the proxy, so they reach the pages without a language.
+  ['/nada.html', 'Esta página afundou'],
+  ['/projects/nada.png', 'Esta página afundou'],
+  ['/x.y/projects/rabbitmq-flow', 'Esta página afundou'],
+  ['/api', 'Esta página afundou'],
+  ['/api/nada', 'Esta página afundou'],
+  ['/en/nothing.html', 'This page has sunk']
 ]) {
   test(`${path} answers 404 in the right language`, async ({ page }) => {
     const response = await page.goto(path);
