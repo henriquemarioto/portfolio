@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import sharp from 'sharp';
 
 const PAGES = ['/', '/en', '/projects/rabbitmq-flow', '/en/projects/ticket-platform'];
@@ -79,6 +79,62 @@ test('goes from the home page through both cases and back to a section', async (
   await expect(page.getByRole('heading', { name: 'Sobre' })).toBeInViewport();
 });
 
+for (const [slug, cover, drawing] of [
+  ['rabbitmq-flow', 'Canvas do RabbitMQ Flow', 'flow'],
+  ['ticket-platform', 'Página inicial do Ticket Platform', 'seats']
+]) {
+  test(`${slug} shows the cover, then the drawing, then four features`, async ({ page }) => {
+    await page.goto(`/projects/${slug}`);
+    const topOf = async (locator: Locator) => (await locator.boundingBox())?.y ?? Number.NaN;
+    const features = page.locator('figure:has(h3)');
+    await expect(features).toHaveCount(4);
+    await expect(features.getByRole('img')).toHaveCount(4);
+    const title = await topOf(page.getByRole('heading', { level: 1 }));
+    const image = await topOf(page.getByRole('img', { name: cover }));
+    const ascii = await topOf(page.locator(`canvas[data-ascii="${drawing}"]`));
+    expect(image).toBeGreaterThan(title);
+    expect(ascii).toBeGreaterThan(image);
+    expect(await topOf(features.first())).toBeGreaterThan(ascii);
+  });
+}
+
+test('the RabbitMQ Flow cover plays by itself, and rests with reduced motion', async ({ page }) => {
+  await page.goto('/projects/rabbitmq-flow');
+  const video = page.locator('video');
+  const time = () => video.evaluate((element: HTMLVideoElement) => element.currentTime);
+  await video.scrollIntoViewIfNeeded();
+  await expect.poll(time).toBeGreaterThan(0.3);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(video).toBeHidden();
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
+  await expect(page.getByRole('img', { name: 'Canvas do RabbitMQ Flow' })).toBeVisible();
+});
+
+test('the header stays on top, readable, and leaves section titles in view', async ({ page }) => {
+  await page.goto('/');
+  const header = page.getByRole('banner');
+  const ground = () => header.evaluate(element => getComputedStyle(element).backgroundColor);
+  expect(await ground()).toBe('rgba(0, 0, 0, 0)');
+  for (const name of ['Projetos', 'Sobre', 'Stack', 'Contato']) {
+    const link = header.getByRole('link', { name, exact: true });
+    const target = page.locator((await link.getAttribute('href'))?.replace('/', '') ?? '');
+    await link.click();
+    // The section stops right below the header, give or take its own scroll margin.
+    const gap = async () => {
+      const bar = await header.boundingBox();
+      const section = await target.boundingBox();
+      return bar && section ? section.y - bar.y - bar.height : Number.NaN;
+    };
+    await expect(async () => {
+      expect(await gap()).toBeLessThan(60);
+      expect(await gap()).toBeGreaterThanOrEqual(-2);
+    }).toPass();
+    expect((await header.boundingBox())?.y).toBe(0);
+    expect(await ground()).toBe('rgb(0, 0, 0)');
+  }
+});
+
 test('the first Tab offers to skip to the content', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Tab');
@@ -140,27 +196,117 @@ test('the portrait reacts to a click and puts itself back together', async ({ pa
   await expect.poll(blue, { timeout: 15_000 }).toBeLessThan(calm + 0.01);
 });
 
-test('the lens follows the pointer and returns to its place', async ({ page, isMobile }) => {
+test('project cards grow and lean towards the pointer, then rest', async ({ page, isMobile }) => {
   test.skip(isMobile, 'needs a mouse');
   await page.goto('/');
-  const box = page.locator('.lens').locator('..');
+  const box = page.getByRole('img', { name: 'Canvas do RabbitMQ Flow' }).locator('..');
   await box.scrollIntoViewIfNeeded();
-  const lensX = () => box.evaluate(element => Number(element.style.getPropertyValue('--lens-x')));
-  expect(await lensX()).toBe(67);
-  await box.hover({ position: { x: 60, y: 60 } });
-  await expect.poll(lensX).toBeLessThan(15);
-
-  // Just outside the card it still leans, and further away it rests.
+  // The frame around the card never moves, so measure from it.
   const card = await box.locator('..').boundingBox();
   if (!card) throw new Error('The card is not on screen');
   const transform = () => box.evaluate(element => element.style.transform);
-  await page.mouse.move(card.x - 30, card.y + card.height / 2);
-  await expect.poll(lensX).toBeGreaterThan(10);
-  expect(await lensX()).toBeLessThan(60);
-  expect(await transform()).toContain('rotateY(-');
+  const zoom = async () => Number((await transform()).match(/scale\((.+)\)/)?.[1] ?? 1);
+  const middle = card.y + card.height / 2;
+  expect(await transform()).toBe('');
+
+  await page.mouse.move(card.x + card.width - 40, middle);
+  await expect.poll(zoom).toBeCloseTo(1.04, 3);
+  expect(await transform()).toMatch(/rotateY\([89]\./);
+
+  // Just outside the card it reacts in full, further away less, and then it rests.
+  await page.mouse.move(card.x - 25, middle);
+  await expect.poll(transform).toContain('rotateY(-10deg');
+  expect(await zoom()).toBeCloseTo(1.04, 3);
+  await page.mouse.move(card.x - 64, middle);
+  await expect.poll(zoom).toBeCloseTo(1.02, 3);
   await page.mouse.move(card.x + card.width / 2, card.y - 110);
-  await expect.poll(lensX).toBeGreaterThan(66);
   await expect.poll(transform).toBe('');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.mouse.move(card.x + card.width - 40, middle);
+  await page.waitForTimeout(300);
+  expect(await transform()).toBe('');
+});
+
+test('the seat under the pointer lights up right away', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a mouse');
+  await page.goto('/projects/ticket-platform');
+  const map = page.locator('canvas[data-ascii="seats"]');
+  // It starts drawing only when it gets near the screen.
+  await map.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(map).toHaveAttribute('data-ready', 'true');
+  const box = await map.boundingBox();
+  if (!box) throw new Error('The seat map is not on screen');
+
+  // Only the seat under the pointer is pure white.
+  const litSeat = () =>
+    map.evaluate((canvas: HTMLCanvasElement) => {
+      const { width, height } = canvas;
+      const pixels = canvas.getContext('2d')?.getImageData(0, 0, width, height).data ?? [];
+      const density = width / canvas.clientWidth;
+      const xs: number[] = [];
+      const ys: number[] = [];
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] < 240 || pixels[i + 3] < 240) continue;
+        xs.push(((i / 4) % width) / density);
+        ys.push(Math.floor(i / 4 / width) / density);
+      }
+      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+    });
+
+  for (const [left, top] of [
+    [0.2, 0.4],
+    [0.7, 0.85],
+    [0.35, 0.6]
+  ]) {
+    const x = box.width * left;
+    const y = box.height * top;
+    await page.mouse.move(box.x + x, box.y + y);
+    await page.waitForTimeout(120);
+    const seat = await litSeat();
+    // Half a seat, plus a little for the shape of the characters.
+    expect(Math.abs(seat.x - x), `across, at ${left}`).toBeLessThan(18);
+    expect(Math.abs(seat.y - y), `down, at ${top}`).toBeLessThan(18);
+  }
+});
+
+test('a free seat is picked with a click and released with another', async ({ page }) => {
+  await page.goto('/projects/ticket-platform');
+  const map = page.locator('canvas[data-ascii="seats"]');
+  // It starts drawing only when it gets near the screen.
+  await map.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(map).toHaveAttribute('data-ready', 'true');
+  const box = await map.boundingBox();
+  if (!box) throw new Error('The seat map is not on screen');
+
+  // A picked seat is a solid white block, unlike the thin characters of the others.
+  const whitePixels = () =>
+    map.evaluate((canvas: HTMLCanvasElement) => {
+      const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] > 240 && data[i + 3] > 240) count++;
+      return count / (canvas.width / canvas.clientWidth) ** 2;
+    });
+
+  // Which seats are free changes all the time, so look for one along a row.
+  const y = box.y + box.height * 0.6;
+  let x = box.x + box.width * 0.1;
+  const cursor = () => map.evaluate(element => element.style.cursor);
+  for (; x < box.x + box.width * 0.9; x += 12) {
+    await page.mouse.move(x, y);
+    // Two frames, so the cursor belongs to this seat and not to the previous one.
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await page.waitForTimeout(60);
+    if ((await cursor()) === 'pointer') break;
+  }
+  expect(await cursor()).toBe('pointer');
+  const before = await whitePixels();
+  await page.mouse.click(x, y);
+  await expect.poll(whitePixels).toBeGreaterThan(before + 80);
+  await page.waitForTimeout(1500);
+  expect(await whitePixels(), 'the crowd does not take it').toBeGreaterThan(before + 80);
+  await page.mouse.click(x, y);
+  await expect.poll(whitePixels).toBeLessThan(before + 20);
 });
 
 test('search engines get titles, languages, a sitemap and a share image', async ({ page, request }) => {
@@ -214,6 +360,56 @@ test('the M shows a pointer and jumps out of the water on click', async ({ page 
   await page.keyboard.press('Enter');
   await expect.poll(above, { intervals: [40] }).toBeGreaterThan(calm + 400);
   await expect.poll(above, { timeout: 10_000 }).toBeLessThan(calm + 100);
+});
+
+/** Counts the painted pixels in the upper half of the solid, where the water never reaches. */
+const inkOfSolid = (page: Page) =>
+  page
+    .locator('canvas[data-ascii="sea"]')
+    .first()
+    .evaluate((canvas: HTMLCanvasElement) => {
+      const solid = document.querySelector<HTMLElement>('[data-solid]');
+      const context = canvas.getContext('2d');
+      if (!solid || !context) return -1;
+      const density = canvas.width / canvas.clientWidth;
+      const { data } = context.getImageData(
+        solid.offsetLeft * density,
+        solid.offsetTop * density,
+        solid.offsetWidth * density,
+        (solid.offsetHeight / 2) * density
+      );
+      let count = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 60) count++;
+      return count;
+    });
+
+for (const path of ['/', '/nowhere/at-all']) {
+  test(`${path} has a solid that breaks after many quick clicks and rebuilds itself`, async ({ page }) => {
+    await page.goto(path);
+    const button = page.locator('[data-solid]');
+    await expect(button).toBeVisible();
+    await expect.poll(() => inkOfSolid(page)).toBeGreaterThan(1000);
+    const whole = await inkOfSolid(page);
+    await button.focus();
+    for (let i = 0; i < 7; i++) await page.keyboard.press('Enter');
+    await expect.poll(() => inkOfSolid(page), { timeout: 10_000 }).toBeLessThan(whole * 0.05);
+    await expect(button).toHaveCSS('cursor', 'default');
+    await expect(button).toHaveCSS('cursor', 'pointer', { timeout: 15_000 });
+    expect(await inkOfSolid(page)).toBeGreaterThan(whole * 0.6);
+  });
+}
+
+test('the M never breaks with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const button = page.locator('[data-solid]');
+  await expect(button).toBeVisible();
+  const whole = await inkOfSolid(page);
+  await button.focus();
+  for (let i = 0; i < 8; i++) await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  // An even number of clicks brings the first colours back.
+  expect(await inkOfSolid(page)).toBe(whole);
 });
 
 test('the background current stays clear of the text', async ({ page }) => {
