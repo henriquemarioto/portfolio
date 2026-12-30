@@ -29,27 +29,3 @@ export const isFeaturedSlug = (slug: string): slug is FeaturedSlug =>
 export function nextFeatured(slug: FeaturedSlug) {
   return FEATURED_SLUGS[(FEATURED_SLUGS.indexOf(slug) + 1) % FEATURED_SLUGS.length];
 }
-
-export const OLDER = [
-  {
-    id: 'borarachar',
-    name: 'Borarachar',
-    technologies: 'React, Styled Components',
-    url: 'https://capstone-m3-borarachar-git-master-henriquemarioto.vercel.app/',
-    code: 'https://github.com/henriquemarioto/capstone-m3-borarachar'
-  },
-  {
-    id: 'lol-login',
-    name: 'League of Legends Login',
-    technologies: 'React, Vite, TypeScript',
-    url: 'https://lol-login-screen-react.vercel.app/',
-    code: 'https://github.com/henriquemarioto/lol-login-screen-react'
-  },
-  {
-    id: 'opencred',
-    name: 'OpenCred',
-    technologies: 'React, TypeScript, Chart.js',
-    url: 'https://open-cred-demo.vercel.app/',
-    code: 'https://github.com/henriquemarioto/open-cred-demo'
-  }
-] as const;

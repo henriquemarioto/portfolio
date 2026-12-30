@@ -20,23 +20,15 @@
   },
   "projects": {
     "title": "Projetos",
-    "older": "Mais antigos",
     "readCase": "Ler o caso",
     "readCaseOf": "Ler o caso: {name}",
     "code": "Código",
     "codeOf": "Código de {name}",
     "demo": "Demo",
     "demoOf": "Demo de {name}",
-    "open": "Abrir",
-    "openOf": "Abrir {name}",
     "next": "Próximo projeto",
     "viewCode": "Ver o código",
-    "commands": "Comandos para rodar",
-    "olderList": {
-      "borarachar": "Site para dividir assinaturas de streaming com outras pessoas.",
-      "lol-login": "Clone da tela de login do jogo. Meu primeiro projeto com TypeScript.",
-      "opencred": "Tela de gestão de fazendas com gráficos dinâmicos."
-    }
+    "commands": "Comandos para rodar"
   },
   "rabbitmq-flow": {
     "summary": "Ferramenta local para gerenciar RabbitMQ. Exchanges, filas e bindings viram um canvas interativo, onde dá para testar rotas, ler mensagens e devolver dead letters à fila de origem.",

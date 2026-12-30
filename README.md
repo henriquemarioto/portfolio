@@ -11,7 +11,7 @@ Meu site pessoal, com desenhos em ASCII animados no navegador. Está em portugu�
 - Um M em 3D que flutua no mar e salta da água no clique
 - Um retrato que segue o mouse, abre espaço em volta dele e se espalha no clique
 - Os casos do RabbitMQ Flow e do Ticket Platform, cada um com sua página
-- Projetos mais antigos, stack e um formulário de contato
+- Stack e um formulário de contato
 
 Os desenhos são feitos por um motor próprio, sem biblioteca 3D. Quem prefere menos movimento no sistema vê tudo parado.
 

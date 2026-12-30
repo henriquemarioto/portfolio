@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import rabbitCanvas from '@/assets/projects/rabbitmq-flow/canvas.png';
 import ticketHome from '@/assets/projects/ticket-platform/home.png';
-import { FEATURED, FEATURED_SLUGS, type FeaturedSlug, OLDER } from '@/content/projects';
+import { FEATURED, FEATURED_SLUGS, type FeaturedSlug } from '@/content/projects';
 import { Link } from '@/i18n/navigation';
 import { TiltImage } from '../tilt-image';
 
@@ -68,32 +68,6 @@ export function Projects() {
       {FEATURED_SLUGS.map(slug => (
         <FeaturedRow key={slug} slug={slug} media={media[slug]} />
       ))}
-      <div className="flex flex-col gap-5">
-        <h3 data-quiet="text" className="text-2xl leading-tight tracking-[-0.02em]">
-          {t('projects.older')}
-        </h3>
-        <ul data-quiet className="border-line border-b">
-          {OLDER.map(({ id, name, technologies, url, code }) => (
-            <li
-              key={id}
-              className="grid items-baseline gap-x-8 gap-y-1 border-line border-t py-[18px] lg:grid-cols-[1fr_1.9fr_8.5rem]"
-            >
-              <span className="font-medium text-xl tracking-[-0.01em]">{name}</span>
-              <span className="text-soft">
-                {t(`projects.olderList.${id}`)} <span className="text-muted">{technologies}</span>
-              </span>
-              <span className="flex gap-6 text-base leading-[44px]">
-                <a href={url} aria-label={t('projects.openOf', { name })} className="text-link">
-                  {t('projects.open')}
-                </a>
-                <a href={code} aria-label={t('projects.codeOf', { name })} className="text-link">
-                  {t('projects.code')}
-                </a>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
     </section>
   );
 }

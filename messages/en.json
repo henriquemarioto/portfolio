@@ -20,23 +20,15 @@
   },
   "projects": {
     "title": "Projects",
-    "older": "Older work",
     "readCase": "Read the case",
     "readCaseOf": "Read the case: {name}",
     "code": "Code",
     "codeOf": "{name} code",
     "demo": "Demo",
     "demoOf": "{name} demo",
-    "open": "Open",
-    "openOf": "Open {name}",
     "next": "Next project",
     "viewCode": "View the code",
-    "commands": "Commands to run it",
-    "olderList": {
-      "borarachar": "A site for sharing streaming subscriptions with other people.",
-      "lol-login": "A clone of the game's login screen. My first project with TypeScript.",
-      "opencred": "A farm management screen with dynamic charts."
-    }
+    "commands": "Commands to run it"
   },
   "rabbitmq-flow": {
     "summary": "A local tool to manage RabbitMQ. Exchanges, queues and bindings become an interactive canvas where you can test routes, read messages and send dead letters back to their original queue.",
