@@ -1,10 +1,10 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import rabbitCanvas from '@/assets/projects/rabbitmq-flow/canvas.png';
+import ticketHome from '@/assets/projects/ticket-platform/home.png';
 import { FEATURED, FEATURED_SLUGS, type FeaturedSlug, OLDER } from '@/content/projects';
 import { Link } from '@/i18n/navigation';
-import { AsciiCanvas } from '../ascii/ascii-canvas';
-import { LensImage } from '../ascii/lens-image';
+import { TiltImage } from '../tilt-image';
 
 function FeaturedRow({ slug, media }: { slug: FeaturedSlug; media: ReactNode }) {
   const t = useTranslations();
@@ -42,22 +42,18 @@ export function Projects() {
   const t = useTranslations();
   const media: Record<FeaturedSlug, ReactNode> = {
     'rabbitmq-flow': (
-      <LensImage
+      <TiltImage
         src={rabbitCanvas}
         alt={t('rabbitmq-flow.canvasAlt')}
-        picture="rabbitmq-flow"
-        rest={{ x: 67, y: 38, radius: 20 }}
         sizes="(min-width: 1360px) 590px, (min-width: 1024px) 45vw, 92vw"
       />
     ),
     'ticket-platform': (
-      <div className="relative aspect-[1600/950] border border-line bg-black">
-        <AsciiCanvas
-          scene={{ kind: 'seats', stage: t('ticket-platform.stage') }}
-          label={t('ticket-platform.figureLabel')}
-          className="absolute inset-0 size-full"
-        />
-      </div>
+      <TiltImage
+        src={ticketHome}
+        alt={t('ticket-platform.homeAlt')}
+        sizes="(min-width: 1360px) 590px, (min-width: 1024px) 45vw, 92vw"
+      />
     )
   };
   return (
